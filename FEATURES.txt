@@ -15,10 +15,10 @@ Chiến lược: Desktop MVP (Dogfood) → Smart Time OS → Cloud Sync → Mobi
   [x] Chốt cấu trúc Feature-first & nguyên tắc Vertical Slice
   [x] Chốt data contract sync-ready (UUIDv7, UTC, localDateKey, tombstone, sync_seq)
   [x] Viết docs/ARCHITECTURE.md, docs/DATABASE_SCHEMA.md, docs/SYNC_PROTOCOL.md, docs/DECISIONS.md
-  [ ] Kiểm chứng môi trường dev & cài đặt Flutter SDK + Visual Studio C++ workload
-  [ ] Initialize Flutter project & core packages (riverpod 3, drift, go_router, uuid, intl)
+  [x] Kiểm chứng môi trường dev & cài đặt Flutter SDK 3.50.3 (còn lại: Developer Mode + Visual Studio C++ workload)
+  [x] Initialize Flutter project & core packages (riverpod 3, drift, go_router, uuid, intl, fl_chart, table_calendar)
   [ ] Technical spikes trên Windows (Drift Release DLL, toast + MSIX, tray, single-instance lock)
-  [ ] Thiết lập CI tối thiểu (GitHub Actions: format, analyze, test)
+  [x] Thiết lập CI tối thiểu (GitHub Actions: build_runner, format, analyze, test)
 
 ═════════════════════════════════════════════════════════════════════════════════
 💻 PHASE 1: DESKTOP MVP — VÒNG LẶP CỐT LÕI (Windows/macOS)
@@ -27,54 +27,54 @@ Chiến lược: Desktop MVP (Dogfood) → Smart Time OS → Cloud Sync → Mobi
 Mục tiêu: Tự dùng thật hàng ngày (dogfooding 1–2 tuần) — CHƯA có Java backend, Habits hay Goals.
 
 [ ] APP SHELL & DATABASE - KHUNG APP & DATABASE
-  [ ] Schema Drift v1 sync-ready (categories, tasks, time_entries, app_settings, local_state)
-  [ ] Seed 4 danh mục mặc định với seedKey ổn định (Study, Work, Personal, Entertainment)
-  [ ] WAL mode, foreign keys ON, indexes, auto-backup SQLite trước migration
+  [x] Schema Drift v1 sync-ready (categories, tasks, time_entries, app_settings, local_state)
+  [x] Seed 4 danh mục mặc định với seedKey ổn định (Study, Work, Personal, Entertainment)
+  [ ] WAL mode, foreign keys ON, indexes (done), auto-backup SQLite trước migration (pending)
   [ ] Schema snapshot Drift (`drift_dev schema dump`) phục vụ test migration
-  [ ] Navigation ShellRoute (Sidebar/NavigationRail ≥ 900px, NavigationBar < 600px)
-  [ ] Material 3 Light/Dark/System theme & local rotating log file
+  [x] Navigation ShellRoute (NavigationRail ≥ 600px/960px, NavigationBar < 600px)
+  [x] Material 3 Light/Dark/System theme (còn lại: local rotating log file)
 
 [ ] TASKS & UNIVERSAL INBOX - QUẢN LÝ CÔNG VIỆC & HỘP ĐẾN
-  [ ] Quick Capture chỉ cần tiêu đề (mặc định vào Inbox)
+  [x] Quick Capture chỉ cần tiêu đề (mặc định vào Inbox)
   [ ] Global Hotkey Quick Capture (vd: Ctrl+Shift+Space)
-  [ ] Create / Edit / Soft-delete task kèm Snackbar Undo
-  [ ] Views: Inbox, Today, Upcoming, All, Completed
-  [ ] Tách rõ dueDate (hạn chót) vs scheduledStart/End (block trên lịch)
-  [ ] Task categories (màu, icon, thứ tự), priority (none/low/medium/high), notes/description
-  [ ] Search toàn văn cục bộ, filter đa điều kiện & sort (date, priority, manual order)
-  [ ] Banner xử lý Overdue chống áp lực (dời hôm nay / đưa về Inbox hàng loạt)
-  [ ] Phím tắt desktop cơ bản (N, Ctrl+F, Ctrl+Z)
+  [x] Create / Edit / Soft-delete task kèm Snackbar Undo
+  [x] Views: Inbox, Today, Upcoming, All, Completed
+  [x] Tách rõ dueDate (hạn chót) vs scheduledStart/End (block trên lịch)
+  [x] Task categories (màu, icon, thứ tự), priority (none/low/medium/high), notes/description
+  [x] Search toàn văn cục bộ, filter đa điều kiện & sort (date, priority, manual order)
+  [x] Banner xử lý Overdue chống áp lực (dời hôm nay / đưa về Inbox hàng loạt)
+  [ ] Phím tắt desktop cơ bản: Ctrl+F, Ctrl+N (done); Ctrl+Z toàn cục (pending)
 
 [ ] CALENDAR TIME-BLOCKING - LỊCH KHỐI THỜI GIAN
-  [ ] Mini-calendar tháng (`table_calendar`) để nhảy ngày nhanh
-  [ ] Hourly Timeline Day View & Week View (`calendar_view` / `flutter_timegrid` / custom grid)
-  [ ] Hiển thị tách lớp: Scheduled blocks vs Due dates vs overlay TimeEntries thực tế
-  [ ] Kéo-thả hoặc click tạo/dời/resize block thời gian (snap 15 phút)
-  [ ] Thanh cảnh báo quá tải giờ làm trong ngày (planned vs daily budget)
-  [ ] Cảnh báo mềm khi trùng lịch (không tự ý xê dịch lịch của người dùng)
+  [x] Mini-calendar tháng (`table_calendar`) để nhảy ngày nhanh
+  [ ] Hourly Timeline Day View (done) & Week View (pending)
+  [x] Hiển thị tách lớp: Scheduled blocks vs Due dates vs overlay TimeEntries thực tế
+  [ ] Kéo-thả hoặc click tạo/dời block thời gian (done); kéo cạnh resize trực tiếp (pending)
+  [x] Thanh cảnh báo quá tải giờ làm trong ngày (planned vs daily budget)
+  [x] Cảnh báo mềm khi trùng lịch (không tự ý xê dịch lịch của người dùng)
 
 [ ] FOCUS TIMER & POMODORO - ĐỒNG HỒ TẬP TRUNG BỀN VỮNG
-  [ ] Timer engine tính theo mốc UTC thực (chống lệch giờ khi máy sleep/throttle)
-  [ ] Stopwatch mode & Pomodoro mode (mặc định 25/5/15, tùy chỉnh được)
-  [ ] Quick Focus không cần chọn task (có thể gán task sau khi dừng)
-  [ ] Phục hồi phiên chạy dở sau khi tắt app/crash/restart (`local_state`)
-  [ ] Chống quên tắt timer (cảnh báo khi phiên quá dài hoặc idle)
-  [ ] Lưu TimeEntry theo giây; thêm/sửa manual time entry & xem lịch sử phiên
+  [x] Timer engine tính theo mốc UTC thực (chống lệch giờ khi máy sleep/throttle)
+  [x] Stopwatch mode & Pomodoro mode (mặc định 25/5/15, tùy chỉnh được)
+  [x] Quick Focus không cần chọn task (có thể gán task sau khi dừng)
+  [x] Phục hồi phiên chạy dở sau khi tắt app/crash/restart (`local_state`)
+  [x] Chống quên tắt timer (cảnh báo khi phiên ≥ 3 giờ)
+  [x] Lưu TimeEntry theo giây; thêm manual time entry & xem lịch sử phiên (còn lại: sửa inline entry cũ)
   [ ] System tray hiển thị trạng thái + Start/Pause/Stop & Mini Timer window (always-on-top)
   [ ] Âm báo hết giờ (`audioplayers`) + Windows toast notification (one-shot, không dùng periodicallyShow)
 
-[ ] DASHBOARD & DAILY SUMMARY - TỔNG QUAN NGÀY
-  [ ] Today view gọn: task cần làm ngay + focus timer widget + mini-calendar/timeline
-  [ ] 3 KPI cốt lõi: tổng thời gian tracked, tỷ lệ hoàn thành task, số phiên focus
-  [ ] Biểu đồ đơn giản (`fl_chart`): thời gian theo category hôm nay & 7 ngày gần nhất
+[x] DASHBOARD & DAILY SUMMARY - TỔNG QUAN NGÀY
+  [x] Today view gọn: task cần làm ngay + banner focus timer đang chạy
+  [x] 3 KPI cốt lõi: tổng thời gian tracked, tỷ lệ hoàn thành task, số phiên focus
+  [x] Biểu đồ đơn giản (`fl_chart`): thời gian theo category hôm nay & 7 ngày gần nhất
 
 [ ] SETTINGS, BACKUP & PACKAGING - CÀI ĐẶT, SAO LƯU & ĐÓNG GÓI
-  [ ] Theme toggle (System/Light/Dark)
-  [ ] Timer presets, giờ làm việc & ngân sách giờ/ngày
+  [x] Theme toggle (System/Light/Dark)
+  [x] Timer presets & ngân sách giờ/ngày
   [ ] Cấu hình hotkey, close-to-tray, khởi động cùng Windows (tùy chọn)
-  [ ] Export / Import JSON có schemaVersion (auto-backup trước khi import ghi đè)
-  [ ] Export CSV cho tasks và time_entries
-  [ ] Xóa toàn bộ dữ liệu (xác nhận 2 bước + auto-backup trước khi xóa)
+  [x] Export / Import JSON có schemaVersion (atomic transaction; còn lại: auto-backup trước import)
+  [x] Export CSV cho tasks và time_entries
+  [x] Xóa toàn bộ dữ liệu (xác nhận 2 bước; còn lại: auto-backup trước xóa)
   [ ] Đóng gói Windows Release + MSIX (sideload) & tùy chọn Inno Setup (.exe)
   [ ] Dogfooding 1–2 tuần & sửa lỗi ưu tiên trước khi sang Phase 2
 

@@ -2,7 +2,18 @@
 
 Ứng dụng quản lý thời gian cá nhân theo hướng **local-first**, **offline-first**, xây dựng theo từng vertical slice từ **Desktop MVP → Smart Time OS → Cloud Sync → Mobile**.
 
-> **Trạng thái hiện tại:** Đang ở **Giai đoạn 0 (Foundation & Specs)** — đã hoàn tất kiểm toán lộ trình v2.0, đồng bộ danh sách tính năng, đặc tả kiến trúc, database schema sync-ready và giao thức đồng bộ. Chưa khởi tạo source code Flutter (cần cài Flutter SDK và Visual Studio C++ workload trên máy phát triển).
+> **Trạng thái hiện tại (2026-12-21):** Đã hoàn thành **phần lõi Phase 1 MVP** bằng Flutter **3.50.3** (`Dart 3.14.3`) — 5 màn hình hoạt động đầy đủ trên Drift/SQLite sync-ready (`Today`, `Tasks & Inbox`, `Timeline`, `Focus Timer`, `Settings & Backup`), **22/22 unit & widget tests passed**, `flutter analyze` sạch và CI GitHub Actions đã cấu hình. Còn lại phần plugin native Windows (tray, hotkey, toast MSIX, audio, `.exe` release) đang chờ bật **Windows Developer Mode** và cài **Visual Studio 2022 C++ Build Tools**.
+
+---
+
+## Tính năng đã hoàn thành (Core MVP)
+
+- **Drift DB v1 Sync-Ready:** UUIDv7, UTC epoch ms, soft-delete tombstones (`deletedAt`), `syncStatus`, `userId` nullable, `seedKey` chống trùng 4 danh mục mặc định, foreign keys ON, WAL mode, CHECK constraint `scheduled_end > scheduled_start`.
+- **Responsive App Shell (`go_router` `StatefulShellRoute`):** `NavigationRail` mở rộng (`≥ 960px`), thu gọn (`600–959px`), `NavigationBar` đáy (`< 600px`), Material 3 Light/Dark/System theme lưu bền vững.
+- **Tasks & Universal Inbox:** Quick Capture (`Enter`), CRUD Tasks & Categories, tách rõ `dueDate` vs `scheduledStart/End`, 5 views (`Inbox`/`Today`/`Upcoming`/`All`/`Completed`), search/filter/sort, banner xử lý Overdue hàng loạt, Snackbar Undo, phím tắt `Ctrl+F` / `Ctrl+N`.
+- **UTC Focus Timer & Pomodoro:** Tính thời gian từ mốc UTC thực (không trôi giờ khi máy sleep/throttle), Stopwatch/Pomodoro/Short/Long Break, Quick Focus, phục hồi phiên sau crash/restart qua `local_state`, cảnh báo phiên quá dài (> 3h), lịch sử phiên + nhập tay + Undo.
+- **Calendar Time-Blocking:** Mini-calendar `table_calendar` có dấu chấm ngày có task, Day Hourly Timeline, kéo-thả task vào khung giờ, overlay thời gian thực tế (`TimeEntry`), thanh cảnh báo quá tải ngày và cảnh báo mềm block trùng giờ.
+- **Today Dashboard & Backup:** 3 KPI chính, banner timer đang chạy, checklist Today, biểu đồ cột 7 ngày (`fl_chart`), phân bố thời gian theo Category, Settings (`app_settings`), Export/Import JSON có `schemaVersion`, Export CSV chuẩn RFC 4180, xóa dữ liệu xác nhận 2 bước.
 
 ---
 
@@ -10,57 +21,31 @@
 
 | Tệp | Nội dung |
 | :--- | :--- |
-| [ROADMAP.txt](ROADMAP.txt) | Lộ trình phát triển v2.0 theo 6 giai đoạn (0 → 5) và Definition of Done |
+| [ROADMAP.txt](ROADMAP.txt) | Lộ trình phát triển v2.0 theo 6 giai đoạn (0 → 5) và tiến độ thực tế |
 | [FEATURES.txt](FEATURES.txt) | Danh sách tính năng v2.0 đồng bộ hoàn toàn với lộ trình |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Kiến trúc Feature-first, Riverpod 3, Drift, Timer UTC engine, lưu ý Windows |
 | [docs/DATABASE_SCHEMA.md](docs/DATABASE_SCHEMA.md) | Hợp đồng schema 1-1 SQLite/Drift ↔ PostgreSQL (UUIDv7, UTC, tombstone, `sync_seq`) |
 | [docs/SYNC_PROTOCOL.md](docs/SYNC_PROTOCOL.md) | Giao thức Push/Pull delta, xử lý xung đột & luồng gộp Guest → Account |
-| [docs/DECISIONS.md](docs/DECISIONS.md) | Các ADR (Architecture Decision Records) mặc định & phương án thay thế |
+| [docs/DECISIONS.md](docs/DECISIONS.md) | Các ADR (Architecture Decision Records) |
 
 ---
 
-## Tech Stack (v2.0)
-
-- **Client (Phase 1–2, 4):** Flutter + Dart 3, Riverpod 3 (`Notifier` / `AsyncNotifier`), Drift + `drift_flutter` (SQLite, không dùng `sqlite3_flutter_libs`), `go_router`, `uuid` (v7), `intl`, `fl_chart`, `table_calendar` + timeline grid.
-- **Desktop Polish (Windows/macOS):** `window_manager`, `tray_manager`, `hotkey_manager`, `audioplayers`, `flutter_local_notifications` v23+, `msix`.
-- **Cloud Sync Backend (Phase 3):** Java 21/25 LTS (tương thích 17+), Spring Boot 4.x, PostgreSQL, Flyway, Docker Compose, Testcontainers, `dio` + `flutter_secure_storage`.
-
----
-
-## Cài đặt môi trường Windows (trước khi chạy `flutter create`)
-
-Kiểm tra nhanh môi trường hiện tại:
-
-- ✅ Đã có sẵn: **Git**, **Java 17 LTS**, **Maven 3.9.11**, **Docker 29.8.0**, **Android SDK**.
-- ❌ Còn thiếu để build Desktop Windows:
-  1. **Flutter SDK**: cài bản stable và thêm `...\flutter\bin` vào `PATH`, sau đó chạy `flutter doctor -v`.
-  2. **Visual Studio 2022 Community / Build Tools**: chọn workload **"Desktop development with C++"** (MSVC compiler).
-  3. *(Tùy chọn cho Phase 3)*: nâng cấp lên **JDK 21 hoặc 25 LTS** (Spring Boot 4 vẫn chạy được trên JDK 17 nhưng khuyến nghị LTS mới hơn).
-
-Các bước tiếp theo sau khi cài đủ công cụ:
+## Lệnh phát triển & Lưu ý quan trọng (Windows)
 
 ```powershell
-# 1. Xác nhận môi trường
-flutter doctor -v
+# Codegen Drift (bắt buộc dùng --force-jit nếu đường dẫn chứa ký tự Unicode như "chưa làm")
+dart run build_runner build --force-jit
 
-# 2. Khởi tạo dự án Flutter tại thư mục hiện tại (hoặc nhánh riêng)
-flutter create --platforms=windows,macos .
-
-# 3. Cài dependencies lõi (để Dart solver chọn bản tương thích SDK)
-flutter pub add flutter_riverpod go_router drift drift_flutter uuid intl path_provider path
-flutter pub add -d drift_dev build_runner
-
-# 4. Chạy thử bản Windows
-flutter run -d windows
+# Format, analyze & test
+dart format lib test
+flutter analyze
+flutter test
 ```
 
----
-
-## Lộ trình tóm tắt
-
-1. **Phase 0:** Đặc tả, ADR, `.gitignore`, cài môi trường, Windows spikes & CI.
-2. **Phase 1 — Desktop MVP:** Inbox/Tasks, Timeline Time-blocking, Focus Timer UTC bền vững, Daily Summary, Backup JSON/CSV + dogfooding 1–2 tuần.
-3. **Phase 2 — Smart Time OS:** Subtasks, Tags, Recurrence, Time Estimation vs Actual, Daily Planning & Shutdown, Habits (`localDateKey`), Goals, Reminders + Snooze, SQL Analytics.
-4. **Phase 3 — Cloud Sync:** Spring Boot 4 + PostgreSQL + Flyway + Delta Push/Pull (`sync_seq`) trước khi lên Mobile.
-5. **Phase 4 — Mobile (Android/iOS):** Responsive UI, Home Widgets, Background Timer, Sync nền.
-6. **Phase 5 — Intelligence (tùy chọn):** `.ics`/Google Calendar, Auto time-tracking opt-in, Offline NLP, LLM opt-in.
+### Lưu ý kỹ thuật trên Flutter 3.50.3 / Windows
+- `build_runner 2.17+` đã bỏ cờ `--delete-conflicting-outputs`; trên thư mục có dấu tiếng Việt, AOT compiler của `build_runner` lỗi ghi path → dùng **`--force-jit`**.
+- Template Flutter 3.50.3 dùng `package:material_ui/material_ui.dart`; riêng `table_calendar 3.3.0` còn dùng `InkWell` cổ điển (`package:flutter/material.dart`) nên đã được bọc `legacy_material.Material(type: transparency)` tại `lib/features/calendar/presentation/calendar_page.dart`.
+- **Để build Windows `.exe` / MSIX (có plugins):**
+  1. Bật **Developer Mode** trên Windows: `start ms-settings:developers`
+  2. Cài **Visual Studio 2022 Build Tools** (hoặc Community) với workload **"Desktop development with C++"** (yêu cầu quyền Admin).
+  3. *(Tùy chọn Android)*: cài `cmdline-tools` qua Android Studio SDK Manager rồi chạy `flutter doctor --android-licenses`.
