@@ -5,8 +5,24 @@ import 'package:material_ui/material_ui.dart';
 import 'package:personal_time_os/app.dart';
 import 'package:personal_time_os/features/settings/data/settings_repository.dart';
 import 'package:personal_time_os/features/tasks/presentation/tasks_providers.dart';
+import 'package:personal_time_os/features/timer/presentation/timer_controller.dart';
+
+class _IdleTimerController extends TimerController {
+  @override
+  TimerUiState build() => const TimerUiState(nowUtcMs: 0);
+}
 
 void main() {
+  List<dynamic> testOverrides() => [
+    appPreferencesProvider.overrideWith(
+      (ref) => Stream.value(const AppPreferences()),
+    ),
+    categoriesStreamProvider.overrideWith((ref) => Stream.value(const [])),
+    tasksStreamProvider.overrideWith((ref) => Stream.value(const [])),
+    timeEntriesStreamProvider.overrideWith((ref) => Stream.value(const [])),
+    timerControllerProvider.overrideWith(_IdleTimerController.new),
+  ];
+
   testWidgets('Desktop shell switches cleanly across all 5 destinations', (
     tester,
   ) async {
@@ -16,15 +32,7 @@ void main() {
 
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [
-          appPreferencesProvider.overrideWith(
-            (ref) => Stream.value(const AppPreferences()),
-          ),
-          categoriesStreamProvider.overrideWith(
-            (ref) => Stream.value(const []),
-          ),
-          tasksStreamProvider.overrideWith((ref) => Stream.value(const [])),
-        ],
+        overrides: testOverrides().cast(),
         child: const PersonalTimeOsApp(),
       ),
     );
@@ -44,6 +52,7 @@ void main() {
     await tester.tap(find.text('Timer'));
     await tester.pumpAndSettle();
     expect(find.text('Focus Timer'), findsOneWidget);
+    expect(find.text('25:00'), findsOneWidget);
 
     await tester.tap(find.text('Settings'));
     await tester.pumpAndSettle();
@@ -60,15 +69,7 @@ void main() {
 
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [
-          appPreferencesProvider.overrideWith(
-            (ref) => Stream.value(const AppPreferences()),
-          ),
-          categoriesStreamProvider.overrideWith(
-            (ref) => Stream.value(const []),
-          ),
-          tasksStreamProvider.overrideWith((ref) => Stream.value(const [])),
-        ],
+        overrides: testOverrides().cast(),
         child: const PersonalTimeOsApp(),
       ),
     );

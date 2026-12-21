@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../features/tasks/presentation/tasks_page.dart';
+import '../../features/timer/presentation/timer_page.dart';
 import 'app_shell.dart';
 
 class _SlicePlaceholderPage extends StatelessWidget {
@@ -63,9 +64,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: '/timer',
-                builder: (context, state) => const _SlicePlaceholderPage(
-                  title: 'Focus Timer',
-                  subtitle: 'UTC focus timer coming in Slice 1.3',
+                builder: (context, state) => TimerPage(
+                  initialTaskId: state.uri.queryParameters['taskId'],
                 ),
               ),
             ],
