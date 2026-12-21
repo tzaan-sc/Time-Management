@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../features/calendar/presentation/calendar_page.dart';
 import '../../features/tasks/presentation/tasks_page.dart';
 import '../../features/timer/presentation/timer_page.dart';
 import 'app_shell.dart';
@@ -53,10 +54,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: '/calendar',
-                builder: (context, state) => const _SlicePlaceholderPage(
-                  title: 'Timeline',
-                  subtitle: 'Time-blocking coming in Slice 1.4',
-                ),
+                builder: (context, state) => const CalendarPage(),
               ),
             ],
           ),

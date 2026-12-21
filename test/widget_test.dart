@@ -47,7 +47,7 @@ void main() {
 
     await tester.tap(find.text('Timeline'));
     await tester.pumpAndSettle();
-    expect(find.text('Time-blocking coming in Slice 1.4'), findsOneWidget);
+    expect(find.text('Actual overlay'), findsOneWidget);
 
     await tester.tap(find.text('Timer'));
     await tester.pumpAndSettle();
