@@ -1,279 +1,233 @@
 ╔══════════════════════════════════════════════════════════════════════════════╗
-║                  PERSONAL TIME OS - FEATURE LIST                              ║
+║              PERSONAL TIME OS - FEATURE LIST (v2.0)                          ║
 ╚══════════════════════════════════════════════════════════════════════════════╝
+Cập nhật: 2026-12-21
+Đồng bộ với: ROADMAP.txt (v2.0)
+Tech Stack: Flutter + Dart 3 + Riverpod 3 + Drift (SQLite) | Cloud: Spring Boot 4 + PostgreSQL
+Chiến lược: Desktop MVP (Dogfood) → Smart Time OS → Cloud Sync → Mobile → Intelligence
 
 ═════════════════════════════════════════════════════════════════════════════════
-📱 PHASE 1: LAPTOP MVP (Windows/macOS)
+🧭 PHASE 0: FOUNDATION, SPIKES & SPECS
 ═════════════════════════════════════════════════════════════════════════════════
 
-[ ] SETUP & ARCHITECTURE - CÀI ĐẶT & KIẾN TRÚC
-  [ ] Initialize Flutter project - Khởi tạo dự án Flutter
-  [ ] Setup Drift database (SQLite) - Cài đặt database Drift (SQLite)
-  [ ] Setup Riverpod state management - Cài đặt quản lý state Riverpod
-  [ ] Configure project structure - Cấu hình cấu trúc dự án
-  [ ] Setup local notifications - Cài đặt thông báo local
-
-[ ] DASHBOARD - MÀN HÌNH CHÍNH
-  [ ] Today's schedule view - Xem lịch trình hôm nay
-  [ ] Quick task overview - Tổng quan nhanh công việc
-  [ ] Daily statistics summary - Tóm tắt thống kê ngày
-  [ ] Focus timer widget - Widget đồng hồ tập trung
-  [ ] Calendar mini-view - Lịch mini
-
-[ ] TASKS MANAGEMENT - QUẢN LÝ CÔNG VIỆC
-  [ ] Create task - Tạo công việc
-  [ ] Edit task - Sửa công việc
-  [ ] Delete task - Xóa công việc
-  [ ] Mark task as complete - Đánh dấu hoàn thành
-  [ ] Task categories (Study, Work, Personal, Entertainment) - Danh mục công việc (Học tập, Công việc, Cá nhân, Giải trí)
-  [ ] Task priority levels - Mức độ ưu tiên công việc
-  [ ] Task notes/description - Ghi chú/mô tả công việc
-  [ ] Task tags - Thẻ công việc
-
-[ ] CALENDAR - LỊCH
-  [ ] Daily view - Xem theo ngày
-  [ ] Weekly view - Xem theo tuần
-  [ ] Monthly view - Xem theo tháng
-  [ ] Navigate between dates - Điều hướng giữa các ngày
-  [ ] View tasks by date - Xem công việc theo ngày
-  [ ] Add task to specific date - Thêm công việc vào ngày cụ thể
-
-[ ] FOCUS TIMER - ĐỒNG HỒ TẬP TRUNG
-  [ ] Start timer for task - Bắt đầu đếm giờ cho công việc
-  [ ] Pause timer - Tạm dừng đồng hồ
-  [ ] Stop timer - Dừng đồng hồ
-  [ ] Pomodoro mode (25/5) - Chế độ Pomodoro (25/5)
-  [ ] Custom duration - Thời lượng tùy chỉnh
-  [ ] Timer notification - Thông báo đồng hồ
-  [ ] Timer sound/alert - Âm thanh/cảnh báo đồng hồ
-  [ ] Break reminder - Nhắc nghỉ ngơi
-
-[ ] DAILY STATISTICS - THỐNG KÊ NGÀY
-  [ ] Total time tracked today - Tổng thời gian theo dõi hôm nay
-  [ ] Time by category - Thời gian theo danh mục
-  [ ] Task completion rate - Tỷ lệ hoàn thành công việc
-  [ ] Tasks completed vs planned - Công việc hoàn thành vs kế hoạch
-  [ ] Visual charts (bar/pie) - Biểu đồ trực quan (thanh/tròn)
-
-[ ] SETTINGS - CÀI ĐẶT
-  [ ] Theme toggle (light/dark) - Chuyển đổi giao diện (sáng/tối)
-  [ ] Notification settings - Cài đặt thông báo
-  [ ] Timer default duration - Thời lượng mặc định đồng hồ
-  [ ] Data backup/export - Sao lưu/xuất dữ liệu
-  [ ] Clear data option - Tùy chọn xóa dữ liệu
+[ ] SCOPE & ARCHITECTURE - PHẠM VI & KIẾN TRÚC
+  [x] Audit ROADMAP v1 & đối chiếu ứng dụng thực tế
+  [x] Chốt cấu trúc Feature-first & nguyên tắc Vertical Slice
+  [x] Chốt data contract sync-ready (UUIDv7, UTC, localDateKey, tombstone, sync_seq)
+  [x] Viết docs/ARCHITECTURE.md, docs/DATABASE_SCHEMA.md, docs/SYNC_PROTOCOL.md, docs/DECISIONS.md
+  [ ] Kiểm chứng môi trường dev & cài đặt Flutter SDK + Visual Studio C++ workload
+  [ ] Initialize Flutter project & core packages (riverpod 3, drift, go_router, uuid, intl)
+  [ ] Technical spikes trên Windows (Drift Release DLL, toast + MSIX, tray, single-instance lock)
+  [ ] Thiết lập CI tối thiểu (GitHub Actions: format, analyze, test)
 
 ═════════════════════════════════════════════════════════════════════════════════
-📊 PHASE 2: SMART TIME MANAGEMENT
+💻 PHASE 1: DESKTOP MVP — VÒNG LẶP CỐT LÕI (Windows/macOS)
 ═════════════════════════════════════════════════════════════════════════════════
 
-[ ] TIME ESTIMATION - ƯỚC LƯỢNG THỜI GIAN
-  [ ] Add estimated duration to task - Thêm thời lượng ước lượng cho công việc
-  [ ] Show estimated vs actual time - Hiển thị ước lượng vs thực tế
-  [ ] Estimation history - Lịch sử ước lượng
-  [ ] Suggest duration based on history - Gợi ý thời lượng dựa trên lịch sử
+Mục tiêu: Tự dùng thật hàng ngày (dogfooding 1–2 tuần) — CHƯA có Java backend, Habits hay Goals.
 
-[ ] SMART SCHEDULING - LỊCH TRÌNH THÔNG MINH
-  [ ] Auto-schedule tasks based on duration - Tự động xếp lịch dựa trên thời lượng
-  [ ] Find available time slots - Tìm khoảng thời gian trống
-  [ ] Schedule conflicts detection - Phát hiện xung đột lịch trình
-  [ ] Drag & drop rescheduling - Kéo thả để đổi lịch
+[ ] APP SHELL & DATABASE - KHUNG APP & DATABASE
+  [ ] Schema Drift v1 sync-ready (categories, tasks, time_entries, app_settings, local_state)
+  [ ] Seed 4 danh mục mặc định với seedKey ổn định (Study, Work, Personal, Entertainment)
+  [ ] WAL mode, foreign keys ON, indexes, auto-backup SQLite trước migration
+  [ ] Schema snapshot Drift (`drift_dev schema dump`) phục vụ test migration
+  [ ] Navigation ShellRoute (Sidebar/NavigationRail ≥ 900px, NavigationBar < 600px)
+  [ ] Material 3 Light/Dark/System theme & local rotating log file
 
-[ ] TIME TRACKING - THEO DÕI THỜI GIAN
-  [ ] Manual time entry - Nhập thời gian thủ công
-  [ ] Automatic time tracking - Theo dõi thời gian tự động
-  [ ] Edit tracked time - Sửa thời gian đã theo dõi
-  [ ] Time log view - Xem nhật ký thời gian
-  [ ] Time by task - Thời gian theo công việc
+[ ] TASKS & UNIVERSAL INBOX - QUẢN LÝ CÔNG VIỆC & HỘP ĐẾN
+  [ ] Quick Capture chỉ cần tiêu đề (mặc định vào Inbox)
+  [ ] Global Hotkey Quick Capture (vd: Ctrl+Shift+Space)
+  [ ] Create / Edit / Soft-delete task kèm Snackbar Undo
+  [ ] Views: Inbox, Today, Upcoming, All, Completed
+  [ ] Tách rõ dueDate (hạn chót) vs scheduledStart/End (block trên lịch)
+  [ ] Task categories (màu, icon, thứ tự), priority (none/low/medium/high), notes/description
+  [ ] Search toàn văn cục bộ, filter đa điều kiện & sort (date, priority, manual order)
+  [ ] Banner xử lý Overdue chống áp lực (dời hôm nay / đưa về Inbox hàng loạt)
+  [ ] Phím tắt desktop cơ bản (N, Ctrl+F, Ctrl+Z)
+
+[ ] CALENDAR TIME-BLOCKING - LỊCH KHỐI THỜI GIAN
+  [ ] Mini-calendar tháng (`table_calendar`) để nhảy ngày nhanh
+  [ ] Hourly Timeline Day View & Week View (`calendar_view` / `flutter_timegrid` / custom grid)
+  [ ] Hiển thị tách lớp: Scheduled blocks vs Due dates vs overlay TimeEntries thực tế
+  [ ] Kéo-thả hoặc click tạo/dời/resize block thời gian (snap 15 phút)
+  [ ] Thanh cảnh báo quá tải giờ làm trong ngày (planned vs daily budget)
+  [ ] Cảnh báo mềm khi trùng lịch (không tự ý xê dịch lịch của người dùng)
+
+[ ] FOCUS TIMER & POMODORO - ĐỒNG HỒ TẬP TRUNG BỀN VỮNG
+  [ ] Timer engine tính theo mốc UTC thực (chống lệch giờ khi máy sleep/throttle)
+  [ ] Stopwatch mode & Pomodoro mode (mặc định 25/5/15, tùy chỉnh được)
+  [ ] Quick Focus không cần chọn task (có thể gán task sau khi dừng)
+  [ ] Phục hồi phiên chạy dở sau khi tắt app/crash/restart (`local_state`)
+  [ ] Chống quên tắt timer (cảnh báo khi phiên quá dài hoặc idle)
+  [ ] Lưu TimeEntry theo giây; thêm/sửa manual time entry & xem lịch sử phiên
+  [ ] System tray hiển thị trạng thái + Start/Pause/Stop & Mini Timer window (always-on-top)
+  [ ] Âm báo hết giờ (`audioplayers`) + Windows toast notification (one-shot, không dùng periodicallyShow)
+
+[ ] DASHBOARD & DAILY SUMMARY - TỔNG QUAN NGÀY
+  [ ] Today view gọn: task cần làm ngay + focus timer widget + mini-calendar/timeline
+  [ ] 3 KPI cốt lõi: tổng thời gian tracked, tỷ lệ hoàn thành task, số phiên focus
+  [ ] Biểu đồ đơn giản (`fl_chart`): thời gian theo category hôm nay & 7 ngày gần nhất
+
+[ ] SETTINGS, BACKUP & PACKAGING - CÀI ĐẶT, SAO LƯU & ĐÓNG GÓI
+  [ ] Theme toggle (System/Light/Dark)
+  [ ] Timer presets, giờ làm việc & ngân sách giờ/ngày
+  [ ] Cấu hình hotkey, close-to-tray, khởi động cùng Windows (tùy chọn)
+  [ ] Export / Import JSON có schemaVersion (auto-backup trước khi import ghi đè)
+  [ ] Export CSV cho tasks và time_entries
+  [ ] Xóa toàn bộ dữ liệu (xác nhận 2 bước + auto-backup trước khi xóa)
+  [ ] Đóng gói Windows Release + MSIX (sideload) & tùy chọn Inno Setup (.exe)
+  [ ] Dogfooding 1–2 tuần & sửa lỗi ưu tiên trước khi sang Phase 2
+
+═════════════════════════════════════════════════════════════════════════════════
+📊 PHASE 2: SMART TIME OS — CHIỀU SÂU & NGHI THỨC
+═════════════════════════════════════════════════════════════════════════════════
+
+[ ] SUBTASKS, TAGS & RECURRENCE - CÔNG VIỆC NÂNG CAO
+  [ ] Subtasks / Checklist kèm thanh tiến độ trên thẻ task
+  [ ] Tags (bảng tags + task_tags) & lọc kết hợp category + tag + priority
+  [ ] Recurring tasks (daily, weekdays, weekly, monthly) sinh bản ghi tiếp theo khi hoàn thành
+  [ ] Command Palette (`Ctrl+K`) tìm task, đổi màn hình, bắt đầu timer bằng bàn phím
+
+[ ] TIME ESTIMATION & FOCUS MODE - ƯỚC LƯỢNG & TẬP TRUNG SÂU
+  [ ] Thêm estimatedSeconds cho task & so sánh Estimated vs Actual
+  [ ] Gợi ý thời lượng dựa trên median các task cùng category/tag (SQL thuần)
+  [ ] Focus Mode trong app (ẩn sidebar/danh sách xao nhãng, chỉ hiện task + subtasks + timer)
+  [ ] Âm thanh nền tùy chọn (white noise / mưa / café)
+
+[ ] DAILY PLANNING & SHUTDOWN RITUAL - NGHI THỨC NGÀY (học từ Sunsama)
+  [ ] Bảng daily_reviews (localDateKey YYYY-MM-DD UNIQUE theo user)
+  [ ] Morning Planning (2 phút): duyệt task tồn, chọn Top 3 ưu tiên, kéo vào timeline
+  [ ] Evening Shutdown: tóm tắt Planned vs Actual, "Điều tốt" / "Cần cải thiện", energy/mood
+  [ ] Chuyển nhanh task dở dang sang ngày mai hoặc về Inbox
+  [ ] Lịch sử Daily Review theo tuần/tháng
 
 [ ] HABIT TRACKING - THEO DÕI THÓI QUEN
-  [ ] Create habit - Tạo thói quen
-  [ ] Daily habit check-in - Check-in thói quen hàng ngày
-  [ ] Habit streak counter - Đếm chuỗi thói quen
-  [ ] Habit reminders - Nhắc thói quen
-  [ ] Habit statistics - Thống kê thói quen
+  [ ] Bảng habits & habit_entries (dùng localDateKey tránh gãy streak khi đổi múi giờ)
+  [ ] Tần suất linh hoạt: hàng ngày, số lần/tuần, các thứ cụ thể; hỗ trợ habit đếm số lượng
+  [ ] Streak & tỷ lệ duy trì bằng pure function (hỗ trợ archive/ngày nghỉ + unit tests)
+  [ ] Heatmap ô vuông, check-in 1 click (kể cả trên Today view), đánh dấu bù hôm qua
 
 [ ] GOALS - MỤC TIÊU
-  [ ] Create goal - Tạo mục tiêu
-  [ ] Link tasks to goals - Liên kết công việc với mục tiêu
-  [ ] Goal progress tracking - Theo dõi tiến độ mục tiêu
-  [ ] Goal deadline - Hạn mục tiêu
-  [ ] Goal completion celebration - Chúc mừng hoàn thành mục tiêu
+  [ ] Bảng goals (manual / task_count / time_seconds / habit_streak)
+  [ ] Liên kết task với goal (tự động cập nhật tiến độ trong transaction SQLite)
+  [ ] Hạn mục tiêu (deadline), trạng thái (active/completed/paused/cancelled)
+  [ ] Phản hồi chúc mừng gọn khi hoàn thành mục tiêu
 
 [ ] REMINDERS - NHẮC NHỞ
-  [ ] Task reminder - Nhắc công việc
-  [ ] Custom reminder time - Thời gian nhắc tùy chỉnh
-  [ ] Reminder snooze - Hoãn nhắc nhở
-  [ ] Multiple reminders per task - Nhiều nhắc nhở cho mỗi công việc
-  [ ] Reminder sounds - Âm thanh nhắc nhở
+  [ ] Bảng reminders hỗ trợ nhiều nhắc nhở cho 1 task hoặc habit
+  [ ] Giờ nhắc tùy chỉnh & Snooze (5m / 15m / 1h / ngày mai)
+  [ ] Scheduler nền lập lịch one-shot toast + reschedule khi mở app/ngủ dậy (Windows safe)
 
-[ ] FOCUS MODE - CHẾ ĐỘ TẬP TRUNG
-  [ ] Distraction blocker (optional) - Chặn xao nhãng (tùy chọn)
-  [ ] Focus session planning - Lên kế hoạch phiên tập trung
-  [ ] Focus statistics - Thống kê tập trung
-  [ ] Break recommendations - Gợi ý nghỉ ngơi
-
-[ ] DAILY REVIEW - ĐÁNH GIÁ NGÀY
-  [ ] End-of-day summary - Tóm tắt cuối ngày
-  [ ] What went well - Điều gì tốt
-  [ ] What to improve - Cần cải thiện gì
-  [ ] Tomorrow's planning - Lập kế hoạch ngày mai
-  [ ] Review history - Lịch sử đánh giá
+[ ] ADVANCED ANALYTICS & REPORTS - PHÂN TÍCH & BÁO CÁO
+  [ ] Báo cáo tuần / tháng / năm bằng truy vấn SQL có index (chưa cần bảng statistics_cache)
+  [ ] Độ chính xác ước lượng thời gian (Estimated vs Actual % theo category)
+  [ ] Heatmap giờ cao điểm năng suất (giờ-trong-ngày × thứ-trong-tuần)
+  [ ] Xu hướng năng suất, tỷ lệ hoàn thành & chỉ số cân bằng (Work/Study vs Personal/Rest)
+  [ ] Xuất báo cáo Markdown & CSV chi tiết (PDF nâng cao là tùy chọn)
+  [ ] Kiểm thử hiệu năng với dữ liệu lớn (5.000 tasks + 20.000 time_entries)
 
 ═════════════════════════════════════════════════════════════════════════════════
-🧠 PHASE 3: TIME INTELLIGENCE
+☁️ PHASE 3: CLOUD BACKEND & LOCAL-FIRST SYNC
 ═════════════════════════════════════════════════════════════════════════════════
 
-[ ] ADVANCED STATISTICS - THỐNG KÊ NÂNG CAO
-  [ ] Weekly/monthly/yearly reports - Báo cáo tuần/tháng/năm
-  [ ] Productivity trends - Xu hướng năng suất
-  [ ] Peak productivity hours analysis - Phân tích giờ cao điểm năng suất
-  [ ] Category distribution over time - Phân bố danh mục theo thời gian
-  [ ] Completion rate trends - Xu hướng tỷ lệ hoàn thành
-  [ ] Time estimation accuracy analysis - Phân tích độ chính xác ước lượng thời gian
+Lưu ý: Triển khai Sync TRƯỚC Mobile để điện thoại và laptop đồng bộ được ngay từ ngày đầu.
+(Mặc định theo kế hoạch: Java Spring Boot 4 + PostgreSQL; phương án nhẹ hơn ghi trong DECISIONS.md.)
 
-[ ] INSIGHTS & ANALYTICS - SỰ THẤU HIỂU & PHÂN TÍCH
-  [ ] Best time of day for different task types - Thời điểm tốt nhất trong ngày cho các loại công việc khác nhau
-  [ ] Average task completion time by category - Thời gian hoàn thành trung bình theo danh mục
-  [ ] Estimation vs actual variance - Chênh lệch ước lượng vs thực tế
-  [ ] Task patterns identification - Nhận diện mẫu công việc
-  [ ] Productivity score - Điểm năng suất
-  [ ] Work-life balance indicator - Chỉ số cân bằng công việc-cuộc sống
+[ ] BACKEND FOUNDATION - NỀN TẢNG SPRING BOOT 4
+  [ ] Docker Compose chạy PostgreSQL local + tách profile dev/test/prod
+  [ ] Spring Boot 4.x (Java 21/25 LTS; hỗ trợ từ 17) + Actuator + OpenAPI (springdoc)
+  [ ] Flyway schema migrations (KHÔNG dùng ddl-auto=update trên production)
+  [ ] Cột sync_seq đơn điệu phía server + indexes `(user_id, sync_seq)`
+  [ ] Testcontainers integration tests với PostgreSQL thật
 
-[ ] SMART SUGGESTIONS - GỢI Ý THÔNG MINH
-  [ ] Suggest optimal task scheduling - Gợi ý xếp lịch công việc tối ưu
-  [ ] Recommend breaks - Gợi ý nghỉ ngơi
-  [ ] Suggest realistic durations - Gợi ý thời lượng thực tế
-  [ ] Identify time-wasting activities - Nhận diện hoạt động lãng phí thời gian
-  [ ] Suggest habit improvements - Gợi ý cải thiện thói quen
+[ ] AUTH & SECURITY - XÁC THỰC & BẢO MẬT
+  [ ] Spring Security stateless JWT (access token ngắn + refresh token rotation & revocation)
+  [ ] BCrypt/Argon2 password hashing, rate limit /auth/**, ProblemDetail (RFC 9457)
+  [ ] Cô lập dữ liệu theo user_id (chống IDOR) & cấu hình secret qua biến môi trường
+  [ ] Endpoints: register, login, refresh, logout, me (forgot/reset password khi gắn SMTP)
+  [ ] Lưu token an toàn trên Flutter bằng `flutter_secure_storage` (không dùng SQLite/SharedPrefs)
 
-[ ] REPORTS - BÁO CÁO
-  [ ] Export daily report - Xuất báo cáo ngày
-  [ ] Export weekly report - Xuất báo cáo tuần
-  [ ] Export monthly report - Xuất báo cáo tháng
-  [ ] PDF report generation - Tạo báo cáo PDF
-  [ ] CSV data export - Xuất dữ liệu CSV
-  [ ] Custom report builder - Trình tạo báo cáo tùy chỉnh
-
-[ ] AI ASSISTANT (Future) - TRỢ LÝ AI (Tương lai)
-  [ ] Natural language task creation - Tạo công việc bằng ngôn ngữ tự nhiên
-  [ ] Smart task categorization - Phân loại công việc thông minh
-  [ ] Productivity tips - Mẹo năng suất
-  [ ] Schedule optimization suggestions - Gợi ý tối ưu hóa lịch trình
-  [ ] Personalized recommendations - Gợi ý cá nhân hóa
+[ ] DELTA SYNC ENGINE - ĐỒNG BỘ HAI CHIỀU
+  [ ] `POST /api/sync/push` batch idempotent (`ON CONFLICT (id) DO UPDATE`) + kiểm tra ownership
+  [ ] `GET /api/sync/pull?cursor=...&limit=500` có phân trang & trả về cả tombstones (`deleted_at`)
+  [ ] Xung đột v1: Last-Write-Wins theo bản ghi + lưu bản thua vào bảng `sync_conflicts` cục bộ
+  [ ] Dio client với mutex refresh JWT khi 401 + exponential backoff khi mất mạng
+  [ ] Ngăn vòng lặp trigger khi apply bản ghi từ server (đánh dấu luôn `synced`)
+  [ ] Quy trình chuyển đổi Guest Local → Account lần đầu (auto-backup + dedupe seedKey)
+  [ ] UI trạng thái sync (Synced / Syncing / Offline / Error, thời điểm cuối, nút Sync ngay)
+  [ ] Triển khai production + HTTPS + backup `pg_dump` hàng ngày + diễn tập restore thật
 
 ═════════════════════════════════════════════════════════════════════════════════
-📱 PHASE 4: MOBILE (Android/iOS)
+📱 PHASE 4: MOBILE (Android / iOS) & ĐA NỀN TẢNG
 ═════════════════════════════════════════════════════════════════════════════════
 
 [ ] MOBILE ADAPTATION - THÍCH ỨNG MOBILE
-  [ ] Android build configuration - Cấu hình build Android
-  [ ] iOS build configuration - Cấu hình build iOS
-  [ ] Mobile UI optimization - Tối ưu UI mobile
-  [ ] Touch-friendly controls - Điều khiển thân thiện với cảm ứng
-  [ ] Gesture support - Hỗ trợ cử chỉ
-  [ ] Offline mode support - Hỗ trợ chế độ offline
+  [ ] Cấu hình Android (và iOS nếu có Mac/Xcode), icons, splash, permissions (exact alarm)
+  [ ] Adaptive ShellRoute (NavigationBar đáy, bottom sheet, touch ≥ 48px, swipe + Undo)
+  [ ] Timeline Day View tối ưu màn hình dọc (học từ Structured)
+  [ ] Platform guard tách plugin chỉ dành cho desktop (tray, window, hotkey)
 
-[ ] MOBILE-SPECIFIC FEATURES - TÍNH NĂNG ĐẶC BIỆT MOBILE
-  [ ] Push notifications - Thông báo đẩy
-  [ ] Background time tracking - Theo dõi thời gian nền
-  [ ] Widget support - Hỗ trợ widget
-  [ ] Quick actions - Hành động nhanh
-  [ ] Mobile-optimized dashboard - Dashboard tối ưu cho mobile
-  [ ] On-the-go task entry - Nhập công việc khi di chuyển
-
-[ ] SYNC & BACKUP - ĐỒNG BỘ & SAO LƯU
-  [ ] Cloud sync setup - Cài đặt đồng bộ cloud
-  [ ] Account system - Hệ thống tài khoản
-  [ ] Cross-device sync - Đồng bộ đa thiết bị
-  [ ] Data backup - Sao lưu dữ liệu
-  [ ] Conflict resolution - Giải quyết xung đột
-  [ ] Offline sync queue - Hàng đợi đồng bộ offline
+[ ] MOBILE-FIRST FEATURES - TÍNH NĂNG ĐẶC THÙ MOBILE
+  [ ] Home Screen Widgets (`home_widget`): Today Tasks, Quick Add, Habit Check-in, Timer
+  [ ] Background Timer chuẩn (phục hồi bằng startTimeUtc + Android Foreground Service)
+  [ ] Sync nền (`workmanager` / Background Fetch) & tùy chọn FCM push notification
+  [ ] Quick Capture trên đường đi (app shortcut, notification action, tùy chọn voice input)
+  [ ] Build & phát hành Android APK/AAB (Play Store) và iOS (TestFlight/App Store)
 
 ═════════════════════════════════════════════════════════════════════════════════
-🔧 TECHNICAL REQUIREMENTS
+🧠 PHASE 5: INTELLIGENCE, INTEGRATIONS & ECOSYSTEM (Tùy chọn)
 ═════════════════════════════════════════════════════════════════════════════════
 
-[ ] CORE TECHNOLOGY - CÔNG NGHỆ CỐT LÕI
-  [ ] Flutter framework - Framework Flutter
-  [ ] Dart language - Ngôn ngữ Dart
-  [ ] Drift database (SQLite) - Database Drift (SQLite)
-  [ ] Riverpod state management - Quản lý state Riverpod
-  [ ] Local notifications plugin - Plugin thông báo local
+[ ] CALENDAR INTEGRATIONS - TÍCH HỢP LỊCH NGOÀI
+  [ ] Import file `.ics` / CalDAV read-only
+  [ ] Google Calendar / Outlook sync (tránh xếp task đè lên lịch họp)
 
-[ ] DATABASE SCHEMA - CẤU TRÚC DATABASE
-  [ ] Tasks table - Bảng công việc
-  [ ] Categories table - Bảng danh mục
-  [ ] Time entries table - Bảng mục thời gian
-  [ ] Habits table - Bảng thói quen
-  [ ] Goals table - Bảng mục tiêu
-  [ ] Reminders table - Bảng nhắc nhở
-  [ ] Settings table - Bảng cài đặt
-  [ ] Statistics cache table - Bảng cache thống kê
+[ ] AUTO TIME-TRACKING (OPT-IN) - THEO DÕI TỰ ĐỘNG (học từ ActivityWatch/WHPH)
+  [ ] Module opt-in desktop ghi active window (100% cục bộ, có nút Pause & exclude list)
 
-[ ] CODE QUALITY - CHẤT LƯỢNG CODE
-  [ ] Code documentation - Tài liệu code
-  [ ] Unit tests - Tests đơn vị
-  [ ] Widget tests - Tests widget
-  [ ] Integration tests - Tests tích hợp
-  [ ] Error handling - Xử lý lỗi
-  [ ] Logging system - Hệ thống logging
+[ ] SMART SUGGESTIONS & NLP - GỢI Ý & NGÔN NGỮ TỰ NHIÊN
+  [ ] Parser NLP cục bộ offline (vd: "Ôn toán thứ 5 20:00 45p #hoc !high")
+  [ ] Gợi ý rule-based: khung giờ trống phù hợp, nhắc nghỉ, phát hiện lệch kế hoạch
+  [ ] Trợ lý LLM opt-in (tách subtasks, tóm tắt tuần, luôn hỏi xác nhận trước khi áp dụng)
 
-[ ] DESKTOP PACKAGING - ĐÓNG GÓI DESKTOP
-  [ ] Windows executable - File thực thi Windows
-  [ ] macOS application - Ứng dụng macOS
-  [ ] Installer generation - Tạo bộ cài đặt
-  [ ] Auto-update mechanism - Cơ chế tự động cập nhật
-  [ ] Code signing (optional) - Ký code (tùy chọn)
+[ ] DEVELOPER & ADVANCED EXTRAS - MỞ RỘNG NÂNG CAO
+  [ ] Tích hợp issue tracker (GitHub / Jira / Linear — học từ Super Productivity)
+  [ ] Xuất báo cáo PDF chuyên nghiệp & auto-update desktop đầy đủ
 
 ═════════════════════════════════════════════════════════════════════════════════
-📝 DOCUMENTATION
+🚫 CHỦ ĐỘNG HOÃN / NGOÀI PHẠM VI MVP (Chống Scope Creep)
 ═════════════════════════════════════════════════════════════════════════════════
 
-[ ] USER DOCUMENTATION - TÀI LIỆU NGƯỜI DÙNG
-  [ ] User guide - Hướng dẫn sử dụng
-  [ ] Feature walkthrough - Hướng dẫn tính năng
-  [ ] FAQ - Câu hỏi thường gặp
-  [ ] Video tutorials (optional) - Video hướng dẫn (tùy chọn)
+  - AI tự động xếp lại toàn bộ lịch khi có task trễ (bẫy "Rigid Algorithm" của Motion)
+  - Hàng chục công tắc tùy biến module (bẫy "Configuration Paralysis" của Amazing Marvin)
+  - Website/app blocker cấp OS trong Phase 1–2
+  - Cộng tác nhóm / shared workspaces (hướng kiểu Vikunja)
+  - Bảng `statistics_cache` trước khi chứng minh SQL > 50ms thật
+  - E2EE zero-knowledge ở v1 Spring Boot (cân nhắc sau nếu yêu cầu bảo mật đổi)
 
-[ ] DEVELOPER DOCUMENTATION - TÀI LIỆU NHÀ PHÁT TRIỂN
-  [ ] Architecture overview - Tổng quan kiến trúc
-  [ ] Database schema documentation - Tài liệu cấu trúc database
-  [ ] API documentation - Tài liệu API
-  [ ] Contribution guide - Hướng dẫn đóng góp
-  [ ] Setup instructions - Hướng dẫn cài đặt
+═════════════════════════════════════════════════════════════════════════════════
+🔧 QUALITY & OPERATIONS - CHẤT LƯỢNG & VẬN HÀNH
+═════════════════════════════════════════════════════════════════════════════════
+
+  [ ] Unit tests (pure logic: timer UTC math, streak, recurrence, sync conflict)
+  [ ] Database & migration tests (Drift schema verifier v1 → v2+)
+  [ ] Widget & Integration tests (luồng cốt lõi Inbox → Timeline → Timer → Export/Import)
+  [ ] Backend tests (Testcontainers PostgreSQL, IDOR, idempotency, pagination)
+  [ ] Error handling chuẩn, local rotating logs & diễn tập restore backup
+  [ ] Tài liệu người dùng (README, hướng dẫn phím tắt, FAQ) & tài liệu dev (docs/)
 
 ═════════════════════════════════════════════════════════════════════════════════
 🎯 MILESTONES
 ═════════════════════════════════════════════════════════════════════════════════
 
-[ ] MILESTONE 1: Core MVP - CỐT LÕI MVP
-  - Basic task management - Quản lý công việc cơ bản
-  - Calendar view - Xem lịch
-  - Focus timer - Đồng hồ tập trung
-  - Daily statistics - Thống kê ngày
-  - Desktop build - Build desktop
-
-[ ] MILESTONE 2: Enhanced Features - TÍNH NĂNG NÂNG CAO
-  - Time estimation - Ước lượng thời gian
-  - Habit tracking - Theo dõi thói quen
-  - Goals - Mục tiêu
-  - Reminders - Nhắc nhở
-  - Focus mode - Chế độ tập trung
-
-[ ] MILESTONE 3: Intelligence - TRÍ TUỆ
-  - Advanced analytics - Phân tích nâng cao
-  - Insights - Sự thấu hiểu
-  - Smart suggestions - Gợi ý thông minh
-  - Reports - Báo cáo
-
-[ ] MILESTONE 4: Mobile - MOBILE
-  - Android app - Ứng dụng Android
-  - iOS app - Ứng dụng iOS
-  - Cloud sync - Đồng bộ cloud
-  - Cross-platform support - Hỗ trợ đa nền tảng
+  [ ] M0: Foundation & Spikes   — Docs v2 + Flutter init + Windows spikes + CI xanh
+  [ ] M1: Desktop MVP           — Inbox + Timeline + Timer bền vững + Backup + Dogfood
+  [ ] M2: Smart Time OS         — Subtasks/Tags/Repeat + Habits + Goals + Review + Stats
+  [ ] M3: Cloud Sync            — Spring Boot 4 + PG + Flyway + Delta Push/Pull
+  [ ] M4: Mobile Cross-Platform — Android/iOS + Widgets + Background Timer + Sync
+  [ ] M5: Intelligence (Opt.)   — .ics/GCal + Auto-track + Offline NLP + LLM opt-in
 
 ═════════════════════════════════════════════════════════════════════════════════
-Last updated: 2026-09-30
+Last updated: 2026-12-21
 Project: Personal Time OS
-Tech Stack: Flutter + Drift + Riverpod
-Target: Desktop → Mobile
+Feature list version: 2.0 (synced with ROADMAP.txt v2.0)
