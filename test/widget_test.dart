@@ -59,8 +59,10 @@ void main() {
     expect(find.text('Data & Backup (Local-First)'), findsOneWidget);
   });
 
-  testWidgets('Narrow viewport uses bottom NavigationBar', (tester) async {
-    tester.view.physicalSize = const Size(420, 800);
+  testWidgets('Phone viewport (390x844) switches cleanly across all 5 tabs', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
 
@@ -74,5 +76,22 @@ void main() {
 
     expect(find.byType(NavigationBar), findsOneWidget);
     expect(find.byType(NavigationRail), findsNothing);
+
+    await tester.tap(find.text('Tasks'));
+    await tester.pumpAndSettle();
+    expect(find.text('Tasks & Inbox'), findsOneWidget);
+
+    await tester.tap(find.text('Timeline'));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Pick date'), findsOneWidget);
+    expect(find.byTooltip('Unscheduled tasks'), findsOneWidget);
+
+    await tester.tap(find.text('Timer'));
+    await tester.pumpAndSettle();
+    expect(find.text('25:00'), findsOneWidget);
+
+    await tester.tap(find.text('Settings'));
+    await tester.pumpAndSettle();
+    expect(find.text('Data & Backup (Local-First)'), findsOneWidget);
   });
 }

@@ -87,20 +87,36 @@ class _TasksPageState extends ConsumerState<TasksPage> {
           appBar: AppBar(
             title: const Text('Tasks & Inbox'),
             actions: [
-              TextButton.icon(
-                onPressed: () => showCategoryManagerDialog(context),
-                icon: const Icon(Icons.label_outline_rounded, size: 18),
-                label: const Text('Categories'),
-              ),
-              const SizedBox(width: 8),
-              Padding(
-                padding: const EdgeInsets.only(right: 12),
-                child: FilledButton.icon(
-                  onPressed: () => showTaskFormDialog(context),
-                  icon: const Icon(Icons.add, size: 18),
-                  label: const Text('New task'),
+              if (MediaQuery.sizeOf(context).width >= 600) ...[
+                TextButton.icon(
+                  onPressed: () => showCategoryManagerDialog(context),
+                  icon: const Icon(Icons.label_outline_rounded, size: 18),
+                  label: const Text('Categories'),
                 ),
-              ),
+                const SizedBox(width: 8),
+                Padding(
+                  padding: const EdgeInsets.only(right: 12),
+                  child: FilledButton.icon(
+                    onPressed: () => showTaskFormDialog(context),
+                    icon: const Icon(Icons.add, size: 18),
+                    label: const Text('New task'),
+                  ),
+                ),
+              ] else ...[
+                IconButton(
+                  tooltip: 'Categories',
+                  icon: const Icon(Icons.label_outline_rounded),
+                  onPressed: () => showCategoryManagerDialog(context),
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: IconButton.filled(
+                    tooltip: 'New task',
+                    icon: const Icon(Icons.add, size: 20),
+                    onPressed: () => showTaskFormDialog(context),
+                  ),
+                ),
+              ],
             ],
           ),
           body: Padding(

@@ -271,20 +271,29 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                       children: [
                         IconButton(
                           tooltip: 'Previous day',
+                          visualDensity: VisualDensity.compact,
                           icon: const Icon(Icons.chevron_left_rounded),
                           onPressed: () => _shiftDay(-1),
                         ),
-                        Text(
-                          AppDateUtils.formatFullDayHeader(_selectedDay),
-                          style: Theme.of(context).textTheme.titleMedium
-                              ?.copyWith(fontWeight: FontWeight.w700),
+                        Flexible(
+                          child: Text(
+                            AppDateUtils.formatFullDayHeader(_selectedDay),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.titleMedium
+                                ?.copyWith(fontWeight: FontWeight.w700),
+                          ),
                         ),
                         IconButton(
                           tooltip: 'Next day',
+                          visualDensity: VisualDensity.compact,
                           icon: const Icon(Icons.chevron_right_rounded),
                           onPressed: () => _shiftDay(1),
                         ),
                         TextButton(
+                          style: TextButton.styleFrom(
+                            visualDensity: VisualDensity.compact,
+                          ),
                           onPressed: () {
                             final now = ref.read(clockProvider).nowLocal();
                             setState(() {
@@ -497,52 +506,213 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
       ),
     );
 
+    Future<void> openMonthPickerSheet() {
+      return showModalBottomSheet<void>(
+        context: context,
+        showDragHandle: true,
+        builder: (sheetCtx) => Padding(
+          padding: const EdgeInsets.fromLTRB(12, 0, 12, 20),
+          // table_calendar 3.3 uses package:flutter/material.dart InkWell.
+          child: legacy_material.Material(
+            type: legacy_material.MaterialType.transparency,
+            child: TableCalendar<String>(
+              firstDay: DateTime(2020),
+              lastDay: DateTime(2035),
+              focusedDay: _focusedDay,
+              selectedDayPredicate: (day) =>
+                  AppDateUtils.isSameLocalDay(day, _selectedDay),
+              onDaySelected: (selected, focused) {
+                setState(() {
+                  _selectedDay = DateTime(
+                    selected.year,
+                    selected.month,
+                    selected.day,
+                  );
+                  _focusedDay = focused;
+                });
+                Navigator.of(sheetCtx).pop();
+              },
+              headerStyle: const HeaderStyle(
+                formatButtonVisible: false,
+                titleCentered: true,
+              ),
+              eventLoader: (day) =>
+                  eventKeys.contains(AppDateUtils.localDateKey(day))
+                  ? const ['task']
+                  : const [],
+            ),
+          ),
+        ),
+      );
+    }
+
+    Future<void> openUnscheduledSheet() {
+      return showModalBottomSheet<void>(
+        context: context,
+        showDragHandle: true,
+        builder: (sheetCtx) => SafeArea(
+          child: SizedBox(
+            height: 380,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+                  child: Text(
+                    'Unscheduled (${unscheduled.length}) — tap to schedule today',
+                    style: Theme.of(context).textTheme.titleSmall
+                        ?.copyWith(fontWeight: FontWeight.w700),
+                  ),
+                ),
+                const Divider(height: 1),
+                Expanded(
+                  child: unscheduled.isEmpty
+                      ? const Center(
+                          child: Text('All open tasks are scheduled.'),
+                        )
+                      : ListView.separated(
+                          itemCount: unscheduled.length,
+                          separatorBuilder: (_, _) => const Divider(height: 1),
+                          itemBuilder: (_, idx) {
+                            final t = unscheduled[idx];
+                            return ListTile(
+                              title: Text(
+                                t.title,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              trailing: const Icon(
+                                Icons.schedule_send_rounded,
+                                size: 20,
+                              ),
+                              onTap: () async {
+                                Navigator.of(sheetCtx).pop();
+                                final picked = await showTimePicker(
+                                  context: context,
+                                  initialTime: const TimeOfDay(
+                                    hour: 9,
+                                    minute: 0,
+                                  ),
+                                );
+                                if (picked != null && mounted) {
+                                  final startLocal = DateTime(
+                                    _selectedDay.year,
+                                    _selectedDay.month,
+                                    _selectedDay.day,
+                                    picked.hour,
+                                    picked.minute,
+                                  );
+                                  final durSec = (t.estimatedSeconds ?? 3600)
+                                      .clamp(900, 8 * 3600);
+                                  await ref
+                                      .read(taskRepositoryProvider)
+                                      .scheduleTaskBlock(
+                                        id: t.id,
+                                        startMs: startLocal
+                                            .toUtc()
+                                            .millisecondsSinceEpoch,
+                                        endMs: startLocal
+                                            .add(Duration(seconds: durSec))
+                                            .toUtc()
+                                            .millisecondsSinceEpoch,
+                                      );
+                                }
+                              },
+                            );
+                          },
+                        ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    final isWideScreen = MediaQuery.sizeOf(context).width >= 900;
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Timeline'),
         actions: [
+          if (!isWideScreen) ...[
+            IconButton(
+              tooltip: 'Pick date',
+              icon: const Icon(Icons.calendar_month_outlined),
+              onPressed: openMonthPickerSheet,
+            ),
+            IconButton(
+              tooltip: 'Unscheduled tasks',
+              icon: Badge.count(
+                count: unscheduled.length,
+                isLabelVisible: unscheduled.isNotEmpty,
+                child: const Icon(Icons.inbox_outlined),
+              ),
+              onPressed: openUnscheduledSheet,
+            ),
+          ],
           Padding(
             padding: const EdgeInsets.only(right: 12),
-            child: FilledButton.icon(
-              onPressed: () {
-                final start = DateTime(
-                  _selectedDay.year,
-                  _selectedDay.month,
-                  _selectedDay.day,
-                  9,
-                );
-                showTaskFormDialog(
-                  context,
-                  initialScheduledStartMs: start.toUtc().millisecondsSinceEpoch,
-                  initialScheduledEndMs: start
-                      .add(const Duration(hours: 1))
-                      .toUtc()
-                      .millisecondsSinceEpoch,
-                );
-              },
-              icon: const Icon(Icons.add, size: 18),
-              label: const Text('Add block'),
-            ),
+            child: isWideScreen
+                ? FilledButton.icon(
+                    onPressed: () {
+                      final start = DateTime(
+                        _selectedDay.year,
+                        _selectedDay.month,
+                        _selectedDay.day,
+                        9,
+                      );
+                      showTaskFormDialog(
+                        context,
+                        initialScheduledStartMs: start
+                            .toUtc()
+                            .millisecondsSinceEpoch,
+                        initialScheduledEndMs: start
+                            .add(const Duration(hours: 1))
+                            .toUtc()
+                            .millisecondsSinceEpoch,
+                      );
+                    },
+                    icon: const Icon(Icons.add, size: 18),
+                    label: const Text('Add block'),
+                  )
+                : IconButton.filled(
+                    tooltip: 'Add block',
+                    icon: const Icon(Icons.add, size: 20),
+                    onPressed: () {
+                      final start = DateTime(
+                        _selectedDay.year,
+                        _selectedDay.month,
+                        _selectedDay.day,
+                        9,
+                      );
+                      showTaskFormDialog(
+                        context,
+                        initialScheduledStartMs: start
+                            .toUtc()
+                            .millisecondsSinceEpoch,
+                        initialScheduledEndMs: start
+                            .add(const Duration(hours: 1))
+                            .toUtc()
+                            .millisecondsSinceEpoch,
+                      );
+                    },
+                  ),
           ),
         ],
       ),
       body: Padding(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            if (constraints.maxWidth >= 900) {
-              return Row(
+        child: isWideScreen
+            ? Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   SizedBox(width: 310, child: sidebarPanel),
                   const SizedBox(width: 16),
                   Expanded(child: timelinePanel),
                 ],
-              );
-            }
-            return timelinePanel;
-          },
-        ),
+              )
+            : timelinePanel,
       ),
     );
   }

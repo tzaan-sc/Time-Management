@@ -268,15 +268,18 @@ class _TimerPageState extends ConsumerState<TimerPage> {
                       ),
                       const SizedBox(height: 16),
                     ],
-                    SegmentedButton<TimeEntryType>(
-                      segments: [
-                        for (final mode in TimeEntryType.values)
-                          ButtonSegment(value: mode, label: Text(mode.label)),
-                      ],
-                      selected: {active?.mode ?? timerState.selectedMode},
-                      onSelectionChanged: active != null
-                          ? null
-                          : (sel) => controller.selectMode(sel.first),
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: SegmentedButton<TimeEntryType>(
+                        segments: [
+                          for (final mode in TimeEntryType.values)
+                            ButtonSegment(value: mode, label: Text(mode.label)),
+                        ],
+                        selected: {active?.mode ?? timerState.selectedMode},
+                        onSelectionChanged: active != null
+                            ? null
+                            : (sel) => controller.selectMode(sel.first),
+                      ),
                     ),
                     const SizedBox(height: 24),
                     SizedBox(
@@ -402,103 +405,80 @@ class _TimerPageState extends ConsumerState<TimerPage> {
               ),
             );
 
-            final historyPanel = Card(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
-                    child: Text(
-                      'Session History (${entries.length})',
-                      style: Theme.of(context).textTheme.titleMedium
-                          ?.copyWith(fontWeight: FontWeight.w600),
+            Widget buildHistoryList({required bool shrinkWrap}) {
+              if (entries.isEmpty) {
+                return const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 16),
+                  child: EmptyState(
+                    icon: Icons.timer_off_outlined,
+                    title: 'No sessions recorded yet',
+                    subtitle: 'Start a focus session or log a manual entry.',
+                  ),
+                );
+              }
+              return ListView.separated(
+                shrinkWrap: shrinkWrap,
+                physics: shrinkWrap
+                    ? const NeverScrollableScrollPhysics()
+                    : null,
+                itemCount: entries.length,
+                separatorBuilder: (_, _) => const Divider(height: 1),
+                itemBuilder: (context, index) {
+                  final entry = entries[index];
+                  final taskTitle = entry.taskId != null
+                      ? (taskById[entry.taskId]?.title ?? 'Deleted task')
+                      : 'Quick Focus';
+                  final startLocal = AppDateUtils.fromEpochMsLocal(
+                    entry.startTimeUtc,
+                  );
+                  final type = TimeEntryType.fromValue(entry.entryType);
+                  return ListTile(
+                    leading: Icon(
+                      type.isBreak ? Icons.coffee_outlined : Icons.bolt_rounded,
+                      color: type.isBreak
+                          ? const Color(0xFF10B981)
+                          : scheme.primary,
                     ),
-                  ),
-                  const Divider(height: 1),
-                  Expanded(
-                    child: entries.isEmpty
-                        ? const EmptyState(
-                            icon: Icons.timer_off_outlined,
-                            title: 'No sessions recorded yet',
-                            subtitle:
-                                'Start a focus session or log a manual entry.',
-                          )
-                        : ListView.separated(
-                            itemCount: entries.length,
-                            separatorBuilder: (_, _) =>
-                                const Divider(height: 1),
-                            itemBuilder: (context, index) {
-                              final entry = entries[index];
-                              final taskTitle = entry.taskId != null
-                                  ? (taskById[entry.taskId]?.title ??
-                                        'Deleted task')
-                                  : 'Quick Focus';
-                              final startLocal = AppDateUtils.fromEpochMsLocal(
-                                entry.startTimeUtc,
-                              );
-                              final type = TimeEntryType.fromValue(
-                                entry.entryType,
-                              );
-                              return ListTile(
-                                leading: Icon(
-                                  type.isBreak
-                                      ? Icons.coffee_outlined
-                                      : Icons.bolt_rounded,
-                                  color: type.isBreak
-                                      ? const Color(0xFF10B981)
-                                      : scheme.primary,
-                                ),
-                                title: Text(
-                                  taskTitle,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                                subtitle: Text(
-                                  '${type.label} • ${AppDateUtils.formatShortDate(startLocal)} '
-                                  '${AppDateUtils.formatTimeOfDay(startLocal)}'
-                                  '${entry.isManual ? ' • Manual' : ''}',
-                                ),
-                                trailing: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Text(
-                                      AppDateUtils.formatDuration(
-                                        entry.durationSeconds ?? 0,
-                                      ),
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                    IconButton(
-                                      tooltip: 'Delete entry',
-                                      icon: const Icon(
-                                        Icons.delete_outline,
-                                        size: 18,
-                                      ),
-                                      onPressed: () async {
-                                        final repo = ref.read(
-                                          timeEntryRepositoryProvider,
-                                        );
-                                        await repo.softDeleteEntry(entry.id);
-                                        if (context.mounted) {
-                                          showUndoSnackBar(
-                                            context,
-                                            message: 'Session deleted',
-                                            onUndo: () =>
-                                                repo.restoreEntry(entry.id),
-                                          );
-                                        }
-                                      },
-                                    ),
-                                  ],
-                                ),
-                              );
-                            },
+                    title: Text(
+                      taskTitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    subtitle: Text(
+                      '${type.label} • ${AppDateUtils.formatShortDate(startLocal)} '
+                      '${AppDateUtils.formatTimeOfDay(startLocal)}'
+                      '${entry.isManual ? ' • Manual' : ''}',
+                    ),
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          AppDateUtils.formatDuration(
+                            entry.durationSeconds ?? 0,
                           ),
-                  ),
-                ],
-              ),
-            );
+                          style: const TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                        IconButton(
+                          tooltip: 'Delete entry',
+                          icon: const Icon(Icons.delete_outline, size: 18),
+                          onPressed: () async {
+                            final repo = ref.read(timeEntryRepositoryProvider);
+                            await repo.softDeleteEntry(entry.id);
+                            if (context.mounted) {
+                              showUndoSnackBar(
+                                context,
+                                message: 'Session deleted',
+                                onUndo: () => repo.restoreEntry(entry.id),
+                              );
+                            }
+                          },
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              );
+            }
 
             if (isWide) {
               return Row(
@@ -509,16 +489,54 @@ class _TimerPageState extends ConsumerState<TimerPage> {
                     child: SingleChildScrollView(child: timerPanel),
                   ),
                   const SizedBox(width: 16),
-                  Expanded(flex: 4, child: historyPanel),
+                  Expanded(
+                    flex: 4,
+                    child: Card(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+                            child: Text(
+                              'Session History (${entries.length})',
+                              style: Theme.of(context).textTheme.titleMedium
+                                  ?.copyWith(fontWeight: FontWeight.w600),
+                            ),
+                          ),
+                          const Divider(height: 1),
+                          Expanded(child: buildHistoryList(shrinkWrap: false)),
+                        ],
+                      ),
+                    ),
+                  ),
                 ],
               );
             }
-            return Column(
-              children: [
-                timerPanel,
-                const SizedBox(height: 16),
-                Expanded(child: historyPanel),
-              ],
+            return SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  timerPanel,
+                  const SizedBox(height: 16),
+                  Card(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+                          child: Text(
+                            'Session History (${entries.length})',
+                            style: Theme.of(context).textTheme.titleMedium
+                                ?.copyWith(fontWeight: FontWeight.w600),
+                          ),
+                        ),
+                        const Divider(height: 1),
+                        buildHistoryList(shrinkWrap: true),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             );
           },
         ),
