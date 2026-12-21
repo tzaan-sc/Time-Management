@@ -56,10 +56,7 @@ void main() {
 
     await tester.tap(find.text('Settings'));
     await tester.pumpAndSettle();
-    expect(
-      find.text('Preferences & backup coming in Slice 1.5'),
-      findsOneWidget,
-    );
+    expect(find.text('Data & Backup (Local-First)'), findsOneWidget);
   });
 
   testWidgets('Narrow viewport uses bottom NavigationBar', (tester) async {

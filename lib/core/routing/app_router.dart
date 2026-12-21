@@ -1,26 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../../features/calendar/presentation/calendar_page.dart';
+import '../../features/dashboard/presentation/dashboard_page.dart';
+import '../../features/settings/presentation/settings_page.dart';
 import '../../features/tasks/presentation/tasks_page.dart';
 import '../../features/timer/presentation/timer_page.dart';
 import 'app_shell.dart';
-
-class _SlicePlaceholderPage extends StatelessWidget {
-  const _SlicePlaceholderPage({required this.title, required this.subtitle});
-
-  final String title;
-  final String subtitle;
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text(title)),
-      body: Center(child: Text(subtitle)),
-    );
-  }
-}
 
 final appRouterProvider = Provider<GoRouter>((ref) {
   return GoRouter(
@@ -35,10 +21,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: '/today',
-                builder: (context, state) => const _SlicePlaceholderPage(
-                  title: 'Today',
-                  subtitle: 'Daily overview coming in Slice 1.5',
-                ),
+                builder: (context, state) => const DashboardPage(),
               ),
             ],
           ),
@@ -72,10 +55,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: '/settings',
-                builder: (context, state) => const _SlicePlaceholderPage(
-                  title: 'Settings',
-                  subtitle: 'Preferences & backup coming in Slice 1.5',
-                ),
+                builder: (context, state) => const SettingsPage(),
               ),
             ],
           ),
