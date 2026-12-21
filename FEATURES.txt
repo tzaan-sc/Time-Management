@@ -4,7 +4,7 @@
 Cập nhật: 2026-12-21
 Đồng bộ với: ROADMAP.txt (v2.0)
 Tech Stack: Flutter + Dart 3 + Riverpod 3 + Drift (SQLite) | Cloud: Spring Boot 4 + PostgreSQL
-Chiến lược: Desktop MVP (Dogfood) → Smart Time OS → Cloud Sync → Mobile → Intelligence
+Chiến lược: Mobile MVP (Android/iOS — Dogfood) → Smart Time OS → Cloud Sync → Widgets/Background → Desktop Companion (Opt.) → Intelligence
 
 ═════════════════════════════════════════════════════════════════════════════════
 🧭 PHASE 0: FOUNDATION, SPIKES & SPECS

@@ -2,8 +2,8 @@
 ║              PERSONAL TIME OS - DEVELOPMENT ROADMAP (v2.0)                   ║
 ╚══════════════════════════════════════════════════════════════════════════════╝
 Cập nhật: 2026-12-21
-Chiến lược: Vertical Slices • Local-First • Sync-Ready từ Ngày 1
-Thứ tự nền tảng: Desktop MVP (Dogfood) → Smart Time OS → Sync Backend → Mobile → Intelligence
+Chiến lược: Vertical Slices • Local-First • Sync-Ready từ Ngày 1 • **Mobile-First (Android/iOS)**
+Thứ tự nền tảng: Mobile MVP (Android/iOS — Dogfood) → Smart Time OS → Mobile Polish (Widgets/Background/Notif) → Cloud Sync (Spring Boot 4 + PG) → Desktop Companion (tùy chọn) → Intelligence
 
 ═════════════════════════════════════════════════════════════════════════════════
 🎯 NGUYÊN TẮC CỐT LÕI & BÀI HỌC RÚT RA
@@ -27,8 +27,9 @@ Thứ tự nền tảng: Desktop MVP (Dogfood) → Smart Time OS → Sync Backen
      • `scheduledStart` / `scheduledEnd` = block thời gian dự định làm trên lịch (time-blocking)
      • `TimeEntry` = thời gian thực tế đã làm (lưu theo **giây**, không phải phút)
 
-4. Thứ tự Sync trước Mobile:
-   - Đưa Cloud Backend (hoặc lựa chọn sync nhẹ) lên TRƯỚC Mobile để khi app điện thoại ra mắt, dữ liệu đồng bộ được ngay.
+4. Mobile-First (cập nhật ADR-011):
+   - Tập trung **Android/iOS** làm sản phẩm chính (KHÔNG cần Visual Studio C++ / MSIX ở giai đoạn này).
+   - Toàn bộ code giữ responsive (`NavigationBar` cho phone, `NavigationRail` cho tablet/desktop) để mở rộng bản Desktop/Tablet sau mà không phải viết lại.
 
 5. Chống bệnh "All-in-one Phình To" (bài học từ Motion / Amazing Marvin):
    - KHÔNG làm sớm: AI tự xếp lịch đè toàn bộ ngày, 50 công tắc tùy biến, distraction blocker cấp OS/trình duyệt, custom PDF builder, bảng `statistics_cache`.

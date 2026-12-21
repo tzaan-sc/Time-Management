@@ -26,20 +26,18 @@ Các quyết định kiến trúc mặc định cho dự án. Những mục đá
 - **Quyết định mặc định:** Giữ Spring Boot 4.x + PostgreSQL + Flyway + Testcontainers ở **Giai đoạn 3** (đưa lên **trước** Mobile).
 - **Phương án thay thế nếu ưu tiên ra sản phẩm nhanh:** WebDAV E2EE (kiểu Super Productivity), LAN P2P (kiểu WHPH), hoặc Supabase. Có thể đổi lại khi bắt đầu Phase 3 vì client đã cách ly sau `SyncEngine`.
 
-## ADR-004: Đồng bộ trước Mobile (Phase 3 → Phase 4)
-- **Trạng thái:** Accepted
-- **Bối cảnh:** Nếu làm Mobile trước khi có Sync, người dùng có 2 app hoàn toàn cô lập dữ liệu trên laptop và điện thoại.
-- **Quyết định:** Hoàn tất Cloud Sync (Phase 3) trước khi phát hành Mobile (Phase 4).
+## ADR-004: Mobile-First (Android/iOS) trước, Desktop là bản mở rộng sau
+- **Trạng thái:** Superseded by ADR-011
+- **Ghi chú:** Quyết định cũ đặt Desktop trước → Cloud Sync → Mobile. Đã cập nhật sang **Mobile-First (Android/iOS)** theo định hướng sản phẩm của dự án.
 
 ## ADR-005: Ngôn ngữ giao diện song ngữ VI/EN qua `ARB`
 - **Trạng thái:** Proposed (Default)
 - **Bối cảnh:** Tài liệu dự án dùng song ngữ Việt/Anh; việc tách chuỗi sau khi viết xong hàng chục màn hình rất tốn công.
 - **Quyết định mặc định:** Dùng `flutter_localizations` + file `app_vi.arb` (mặc định) và `app_en.arb` ngay từ Phase 1. Có thể khóa tạm 1 ngôn ngữ nếu muốn rút ngắn thêm MVP, nhưng vẫn không hardcode chuỗi hiển thị trong widget nếu dễ tránh.
 
-## ADR-006: Đóng gói Windows bằng MSIX (sideload) là bản chính
-- **Trạng thái:** Proposed (Default)
-- **Bối cảnh:** Trên Windows, `flutter_local_notifications` cần Package Identity (MSIX) để `cancel()` và `getActiveNotifications()` hoạt động đúng.
-- **Quyết định mặc định:** Dùng gói `msix` (sideload, không bắt buộc lên Microsoft Store) làm kênh phát hành Windows chính. Tùy chọn thêm installer `.exe` rời (Inno Setup) khi cần chia sẻ nhanh, ghi chú rõ giới hạn thông báo.
+## ADR-006: Đóng gói Windows bằng MSIX (sideload)
+- **Trạng thái:** Deferred (khi làm Desktop companion)
+- **Bối cảnh:** Dự án chuyển trọng tâm sang Mobile (Android/iOS) trước nên chưa cần Visual Studio C++ hay MSIX ở Phase 1–2. Khi triển khai bản Desktop Windows sau này, vẫn dùng `msix` sideload nếu cần đầy đủ Windows toast lifecycle (`cancel()`).
 
 ## ADR-007: Không dùng `sqlite3_flutter_libs` và `StateNotifier`
 - **Trạng thái:** Accepted
@@ -60,3 +58,9 @@ Các quyết định kiến trúc mặc định cho dự án. Những mục đá
 - **Trạng thái:** Accepted
 - **Bối cảnh:** Hai thiết bị offline cùng tự seed 4 danh mục mặc định bằng UUID ngẫu nhiên sẽ sinh trùng lặp (`Study`, `Study`) khi gộp vào cùng tài khoản cloud.
 - **Quyết định:** Gắn cột `seed_key` nullable (`study`, `work`, `personal`, `entertainment`) trên `categories` để bước Guest → Account merge ánh xạ/gộp gọn danh mục mặc định.
+
+## ADR-011: Chiến lược Mobile-First (Android/iOS)
+- **Trạng thái:** Accepted
+- **Bối cảnh:** Người dùng xác nhận mục tiêu chính là **ứng dụng Mobile** (Android/iOS); máy dev đã có sẵn Android SDK 36.1.0 + AVD `Resizable_Experimental` + license đã chấp nhận.
+- **Quyết định:** Ưu tiên Android/iOS làm nền tảng chính từ Phase 1 (`NavigationBar`, bottom sheets, touch-friendly, Home Widgets, Background Timer, Notifications). Giữ code responsive + `windows/`/`macos/` làm nền tảng mở rộng tùy chọn sau khi có Cloud Sync.
+- **Hệ quả:** Không bắt buộc cài Visual Studio C++ Build Tools hay MSIX; chỉ cần bổ sung Android `cmdline-tools` trong SDK Manager (nếu chạy `flutter doctor --android-licenses`) để build/chạy trên emulator hoặc điện thoại Android.
