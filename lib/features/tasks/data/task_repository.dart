@@ -8,21 +8,21 @@ import '../../../core/utils/date_utils.dart';
 import '../../../core/utils/id_generator.dart';
 
 enum TaskView {
-  inbox('Inbox'),
-  today('Today'),
-  upcoming('Upcoming'),
-  all('All'),
-  completed('Completed');
+  inbox('Hộp đến'),
+  today('Hôm nay'),
+  upcoming('Sắp tới'),
+  all('Tất cả'),
+  completed('Đã xong');
 
   const TaskView(this.label);
   final String label;
 }
 
 enum TaskSort {
-  smart('Smart'),
-  dueDate('Due date'),
-  priority('Priority'),
-  manual('Manual order');
+  smart('Thông minh'),
+  dueDate('Hạn chót'),
+  priority('Ưu tiên'),
+  manual('Tự sắp');
 
   const TaskSort(this.label);
   final String label;

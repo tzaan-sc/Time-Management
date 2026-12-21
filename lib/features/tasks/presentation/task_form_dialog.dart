@@ -210,7 +210,7 @@ class _TaskFormDialogState extends ConsumerState<_TaskFormDialog> {
     final categories = ref.watch(categoriesStreamProvider).value ?? const [];
 
     return AlertDialog(
-      title: Text(widget.existing == null ? 'New Task' : 'Edit Task'),
+      title: Text(widget.existing == null ? 'Việc mới.' : 'Sửa việc.'),
       content: SizedBox(
         width: 480,
         child: SingleChildScrollView(
@@ -224,11 +224,11 @@ class _TaskFormDialogState extends ConsumerState<_TaskFormDialog> {
                   controller: _titleController,
                   autofocus: true,
                   decoration: const InputDecoration(
-                    labelText: 'Title',
-                    hintText: 'What needs to get done?',
+                    labelText: 'Tên việc',
+                    hintText: 'Hôm nay bạn muốn làm gì?',
                   ),
                   validator: (v) => (v == null || v.trim().isEmpty)
-                      ? 'Please enter a title'
+                      ? 'Hãy nhập tên việc nhé'
                       : null,
                   onFieldSubmitted: (_) => _submit(),
                 ),
@@ -238,7 +238,7 @@ class _TaskFormDialogState extends ConsumerState<_TaskFormDialog> {
                   minLines: 2,
                   maxLines: 4,
                   decoration: const InputDecoration(
-                    labelText: 'Notes (optional)',
+                    labelText: 'Ghi chú (tùy chọn)',
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -246,36 +246,46 @@ class _TaskFormDialogState extends ConsumerState<_TaskFormDialog> {
                   children: [
                     Expanded(
                       child: DropdownButtonFormField<String?>(
+                        isExpanded: true,
                         initialValue: categories.any((c) => c.id == _categoryId)
                             ? _categoryId
                             : null,
-                        decoration: const InputDecoration(
-                          labelText: 'Category',
-                        ),
+                        decoration: const InputDecoration(labelText: 'Nhóm'),
                         items: [
                           const DropdownMenuItem<String?>(
                             value: null,
-                            child: Text('None'),
+                            child: Text(
+                              'Không chọn',
+                              overflow: TextOverflow.ellipsis,
+                            ),
                           ),
                           for (final c in categories)
                             DropdownMenuItem<String?>(
                               value: c.id,
-                              child: Text(c.name),
+                              child: Text(
+                                c.name,
+                                overflow: TextOverflow.ellipsis,
+                              ),
                             ),
                         ],
                         onChanged: (v) => setState(() => _categoryId = v),
                       ),
                     ),
-                    const SizedBox(width: 12),
+                    const SizedBox(width: 10),
                     Expanded(
                       child: DropdownButtonFormField<TaskPriority>(
+                        isExpanded: true,
                         initialValue: _priority,
-                        decoration: const InputDecoration(
-                          labelText: 'Priority',
-                        ),
+                        decoration: const InputDecoration(labelText: 'Ưu tiên'),
                         items: [
-                          for (final p in TaskPriority.values)
-                            DropdownMenuItem(value: p, child: Text(p.label)),
+                          for (final pr in TaskPriority.values)
+                            DropdownMenuItem(
+                              value: pr,
+                              child: Text(
+                                pr.label,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
                         ],
                         onChanged: (v) {
                           if (v != null) setState(() => _priority = v);
@@ -289,25 +299,34 @@ class _TaskFormDialogState extends ConsumerState<_TaskFormDialog> {
                   children: [
                     Expanded(
                       child: DropdownButtonFormField<TaskStatus>(
+                        isExpanded: true,
                         initialValue: _status,
-                        decoration: const InputDecoration(labelText: 'Status'),
+                        decoration: const InputDecoration(
+                          labelText: 'Trạng thái',
+                        ),
                         items: [
                           for (final s in TaskStatus.values)
-                            DropdownMenuItem(value: s, child: Text(s.label)),
+                            DropdownMenuItem(
+                              value: s,
+                              child: Text(
+                                s.label,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
                         ],
                         onChanged: (v) {
                           if (v != null) setState(() => _status = v);
                         },
                       ),
                     ),
-                    const SizedBox(width: 12),
+                    const SizedBox(width: 10),
                     Expanded(
                       child: TextFormField(
                         controller: _estimateController,
                         keyboardType: TextInputType.number,
                         decoration: const InputDecoration(
-                          labelText: 'Estimate (min)',
-                          hintText: 'e.g. 45',
+                          labelText: 'Ước lượng (phút)',
+                          hintText: 'vd: 30',
                         ),
                       ),
                     ),
@@ -320,7 +339,7 @@ class _TaskFormDialogState extends ConsumerState<_TaskFormDialog> {
                   children: [
                     for (final m in [15, 30, 45, 60, 90])
                       ActionChip(
-                        label: Text('${m}m'),
+                        label: Text('${m}p'),
                         onPressed: () {
                           _estimateController.text = '$m';
                           setState(() => _blockDurationMinutes = m);
@@ -338,13 +357,13 @@ class _TaskFormDialogState extends ConsumerState<_TaskFormDialog> {
                       icon: const Icon(Icons.event_outlined, size: 18),
                       label: Text(
                         _dueDate == null
-                            ? 'Set due date'
-                            : 'Due ${AppDateUtils.formatShortDate(_dueDate!)}',
+                            ? 'Chọn hạn chót'
+                            : 'Hạn ${AppDateUtils.formatShortDate(_dueDate!)}',
                       ),
                     ),
                     if (_dueDate != null)
                       IconButton(
-                        tooltip: 'Clear due date',
+                        tooltip: 'Bỏ hạn chót',
                         icon: const Icon(Icons.close, size: 18),
                         onPressed: () => setState(() => _dueDate = null),
                       ),
@@ -353,14 +372,14 @@ class _TaskFormDialogState extends ConsumerState<_TaskFormDialog> {
                       icon: const Icon(Icons.schedule_outlined, size: 18),
                       label: Text(
                         _scheduledDate == null || _scheduledStartTime == null
-                            ? 'Time block'
+                            ? 'Đặt giờ trên lịch'
                             : '${AppDateUtils.formatShortDate(_scheduledDate!)} '
                                   '${_scheduledStartTime!.format(context)}',
                       ),
                     ),
                     if (_scheduledDate != null)
                       IconButton(
-                        tooltip: 'Clear time block',
+                        tooltip: 'Bỏ giờ lịch',
                         icon: const Icon(Icons.close, size: 18),
                         onPressed: () => setState(() {
                           _scheduledDate = null;
@@ -386,11 +405,11 @@ class _TaskFormDialogState extends ConsumerState<_TaskFormDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+          child: const Text('Hủy'),
         ),
         FilledButton(
           onPressed: _submit,
-          child: Text(widget.existing == null ? 'Create' : 'Save'),
+          child: Text(widget.existing == null ? 'Tạo việc' : 'Lưu'),
         ),
       ],
     );

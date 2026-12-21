@@ -7,8 +7,10 @@ import 'package:table_calendar/table_calendar.dart';
 
 import '../../../core/database/app_database.dart';
 import '../../../core/database/seed_data.dart';
+import '../../../core/theme/cozy_palette.dart';
 import '../../../core/utils/clock.dart';
 import '../../../core/utils/date_utils.dart';
+import '../../../shared/widgets/stamp_button.dart';
 import '../../settings/data/settings_repository.dart';
 import '../../tasks/data/task_repository.dart';
 import '../../tasks/presentation/task_form_dialog.dart';
@@ -49,6 +51,19 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
     });
   }
 
+  String _vnDayHeader(DateTime d) {
+    final wd = switch (d.weekday) {
+      DateTime.monday => 'Thứ 2',
+      DateTime.tuesday => 'Thứ 3',
+      DateTime.wednesday => 'Thứ 4',
+      DateTime.thursday => 'Thứ 5',
+      DateTime.friday => 'Thứ 6',
+      DateTime.saturday => 'Thứ 7',
+      _ => 'CN',
+    };
+    return '$wd, ${d.day}/${d.month}';
+  }
+
   Future<void> _scheduleTaskAtHour(Task task, int hour) async {
     final startLocal = DateTime(
       _selectedDay.year,
@@ -74,12 +89,12 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
 
   @override
   Widget build(BuildContext context) {
+    final p = context.cozy;
     final allTasks = ref.watch(tasksStreamProvider).value ?? const [];
     final allEntries = ref.watch(timeEntriesStreamProvider).value ?? const [];
     final categoryMap = ref.watch(categoryMapProvider);
     final prefs =
         ref.watch(appPreferencesProvider).value ?? const AppPreferences();
-    final scheme = Theme.of(context).colorScheme;
 
     final startHour = _showFull24h ? 0 : prefs.workdayStartHour.clamp(0, 20);
     final endHour = _showFull24h
@@ -109,71 +124,85 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
       startHour,
     );
     final timelineHeight = totalHours * _hourHeight;
+    final isWideScreen = MediaQuery.sizeOf(context).width >= 900;
+
+    Widget buildMiniCalendar({VoidCallback? onPicked}) {
+      // table_calendar 3.3 uses package:flutter/material.dart InkWell.
+      return legacy_material.Material(
+        type: legacy_material.MaterialType.transparency,
+        child: TableCalendar<String>(
+          firstDay: DateTime(2020),
+          lastDay: DateTime(2035),
+          focusedDay: _focusedDay,
+          selectedDayPredicate: (day) =>
+              AppDateUtils.isSameLocalDay(day, _selectedDay),
+          onDaySelected: (selected, focused) {
+            setState(() {
+              _selectedDay = DateTime(
+                selected.year,
+                selected.month,
+                selected.day,
+              );
+              _focusedDay = focused;
+            });
+            onPicked?.call();
+          },
+          headerStyle: const HeaderStyle(
+            formatButtonVisible: false,
+            titleCentered: true,
+          ),
+          eventLoader: (day) =>
+              eventKeys.contains(AppDateUtils.localDateKey(day))
+              ? const ['task']
+              : const [],
+          calendarStyle: CalendarStyle(
+            defaultTextStyle: TextStyle(color: p.ink),
+            weekendTextStyle: TextStyle(color: p.inkMuted),
+            todayDecoration: BoxDecoration(
+              color: p.pastelHoney,
+              shape: BoxShape.circle,
+            ),
+            todayTextStyle: TextStyle(
+              color: p.ink,
+              fontWeight: FontWeight.w800,
+            ),
+            selectedDecoration: BoxDecoration(
+              color: p.nav,
+              shape: BoxShape.circle,
+            ),
+            selectedTextStyle: TextStyle(
+              color: p.navOn,
+              fontWeight: FontWeight.w900,
+            ),
+            markerDecoration: BoxDecoration(
+              color: p.accent,
+              shape: BoxShape.circle,
+            ),
+          ),
+        ),
+      );
+    }
 
     final sidebarPanel = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(8),
-            // table_calendar 3.3 uses package:flutter/material.dart InkWell.
-            child: legacy_material.Material(
-              type: legacy_material.MaterialType.transparency,
-              child: TableCalendar<String>(
-                firstDay: DateTime(2020),
-                lastDay: DateTime(2035),
-                focusedDay: _focusedDay,
-                selectedDayPredicate: (day) =>
-                    AppDateUtils.isSameLocalDay(day, _selectedDay),
-                onDaySelected: (selected, focused) {
-                  setState(() {
-                    _selectedDay = DateTime(
-                      selected.year,
-                      selected.month,
-                      selected.day,
-                    );
-                    _focusedDay = focused;
-                  });
-                },
-                headerStyle: const HeaderStyle(
-                  formatButtonVisible: false,
-                  titleCentered: true,
-                ),
-                eventLoader: (day) =>
-                    eventKeys.contains(AppDateUtils.localDateKey(day))
-                    ? const ['task']
-                    : const [],
-                calendarStyle: CalendarStyle(
-                  todayDecoration: BoxDecoration(
-                    color: scheme.primaryContainer,
-                    shape: BoxShape.circle,
-                  ),
-                  todayTextStyle: TextStyle(color: scheme.onPrimaryContainer),
-                  selectedDecoration: BoxDecoration(
-                    color: scheme.primary,
-                    shape: BoxShape.circle,
-                  ),
-                  markerDecoration: BoxDecoration(
-                    color: scheme.primary,
-                    shape: BoxShape.circle,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
+        BentoCard(padding: const EdgeInsets.all(8), child: buildMiniCalendar()),
         const SizedBox(height: 12),
         Expanded(
-          child: Card(
+          child: BentoCard(
+            padding: EdgeInsets.zero,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Padding(
                   padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
                   child: Text(
-                    'Unscheduled (${unscheduled.length})',
-                    style: Theme.of(context).textTheme.titleSmall
-                        ?.copyWith(fontWeight: FontWeight.w700),
+                    'Chưa xếp giờ (${unscheduled.length})',
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w900,
+                      color: p.ink,
+                    ),
                   ),
                 ),
                 const Divider(height: 1),
@@ -181,9 +210,12 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                   child: unscheduled.isEmpty
                       ? Center(
                           child: Text(
-                            'All open tasks are scheduled.',
-                            style: Theme.of(context).textTheme.bodySmall
-                                ?.copyWith(color: scheme.onSurfaceVariant),
+                            'Mọi việc đều đã xếp giờ rồi!',
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
+                              color: p.inkMuted,
+                            ),
                           ),
                         )
                       : ListView.separated(
@@ -198,11 +230,9 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                                 vertical: 8,
                               ),
                               decoration: BoxDecoration(
-                                color: scheme.surfaceContainerLow,
-                                borderRadius: BorderRadius.circular(10),
-                                border: Border.all(
-                                  color: scheme.outlineVariant,
-                                ),
+                                color: p.paper,
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(color: p.border, width: 1.3),
                               ),
                               child: Row(
                                 children: [
@@ -211,17 +241,20 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                                       t.title,
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .bodySmall,
+                                      style: TextStyle(
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w700,
+                                        color: p.ink,
+                                      ),
                                     ),
                                   ),
                                   IconButton(
-                                    tooltip: 'Schedule at 09:00',
+                                    tooltip: 'Xếp vào 09:00',
                                     visualDensity: VisualDensity.compact,
-                                    icon: const Icon(
+                                    icon: Icon(
                                       Icons.add_circle_outline,
                                       size: 18,
+                                      color: p.nav,
                                     ),
                                     onPressed: () => _scheduleTaskAtHour(t, 9),
                                   ),
@@ -232,7 +265,7 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                               data: t,
                               feedback: Material(
                                 elevation: 4,
-                                borderRadius: BorderRadius.circular(10),
+                                borderRadius: BorderRadius.circular(12),
                                 child: SizedBox(width: 220, child: tile),
                               ),
                               childWhenDragging: Opacity(
@@ -251,12 +284,13 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
       ],
     );
 
-    final timelinePanel = Card(
+    final timelinePanel = BentoCard(
+      padding: EdgeInsets.zero,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -270,22 +304,25 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         IconButton(
-                          tooltip: 'Previous day',
+                          tooltip: 'Ngày trước',
                           visualDensity: VisualDensity.compact,
                           icon: const Icon(Icons.chevron_left_rounded),
                           onPressed: () => _shiftDay(-1),
                         ),
                         Flexible(
                           child: Text(
-                            AppDateUtils.formatFullDayHeader(_selectedDay),
+                            _vnDayHeader(_selectedDay),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: Theme.of(context).textTheme.titleMedium
-                                ?.copyWith(fontWeight: FontWeight.w700),
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w900,
+                              color: p.ink,
+                            ),
                           ),
                         ),
                         IconButton(
-                          tooltip: 'Next day',
+                          tooltip: 'Ngày sau',
                           visualDensity: VisualDensity.compact,
                           icon: const Icon(Icons.chevron_right_rounded),
                           onPressed: () => _shiftDay(1),
@@ -305,15 +342,15 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                               _focusedDay = _selectedDay;
                             });
                           },
-                          child: const Text('Today'),
+                          child: const Text('Hôm nay'),
                         ),
                       ],
                     ),
                     Wrap(
-                      spacing: 8,
+                      spacing: 6,
                       children: [
                         FilterChip(
-                          label: const Text('Actual overlay'),
+                          label: const Text('Thực tế'),
                           selected: _showActualOverlay,
                           onSelected: (v) =>
                               setState(() => _showActualOverlay = v),
@@ -328,39 +365,41 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                   ],
                 ),
                 const SizedBox(height: 8),
-                // Daily capacity bar (Sunsama-inspired)
                 Row(
                   children: [
                     Text(
-                      'Planned ${AppDateUtils.formatDuration(plannedSec)} / ${AppDateUtils.formatDuration(budgetSec)}',
-                      style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                        color: overloaded
-                            ? scheme.error
-                            : scheme.onSurfaceVariant,
-                        fontWeight: FontWeight.w600,
+                      'Đã xếp ${AppDateUtils.formatDuration(plannedSec)} / ${AppDateUtils.formatDuration(budgetSec)}',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: overloaded ? p.danger : p.inkMuted,
+                        fontWeight: FontWeight.w800,
                       ),
                     ),
-                    const SizedBox(width: 12),
+                    const SizedBox(width: 10),
                     Expanded(
-                      child: LinearProgressIndicator(
-                        value: TimelineMath.capacityRatio(
-                          plannedSec,
-                          budgetSec,
-                        ).clamp(0.0, 1.0),
-                        minHeight: 7,
-                        borderRadius: BorderRadius.circular(4),
-                        color: overloaded ? scheme.error : scheme.primary,
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(CozyRadii.pill),
+                        child: LinearProgressIndicator(
+                          value: TimelineMath.capacityRatio(
+                            plannedSec,
+                            budgetSec,
+                          ).clamp(0.0, 1.0),
+                          minHeight: 8,
+                          backgroundColor: p.paper,
+                          color: overloaded ? p.danger : p.nav,
+                        ),
                       ),
                     ),
                   ],
                 ),
                 if (overlappingIds.isNotEmpty) ...[
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 6),
                   Text(
-                    '${overlappingIds.length} overlapping blocks — review times manually (your schedule is never auto-shifted).',
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: scheme.error,
-                      fontWeight: FontWeight.w600,
+                    'Có ${overlappingIds.length} khung giờ chồng nhau — bạn tự chỉnh lại cho thoải mái nhé.',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: p.danger,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                 ],
@@ -372,8 +411,12 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       Text(
-                        'Due today:',
-                        style: Theme.of(context).textTheme.labelMedium,
+                        'Hạn hôm nay:',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w800,
+                          color: p.inkMuted,
+                        ),
                       ),
                       for (final t in dueOnly)
                         ActionChip(
@@ -391,12 +434,11 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
           const Divider(height: 1),
           Expanded(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 80),
               child: SizedBox(
                 height: timelineHeight,
                 child: Stack(
                   children: [
-                    // Hourly drop slots
                     Column(
                       children: [
                         for (var h = startHour; h < endHour; h++)
@@ -428,14 +470,10 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                                   height: _hourHeight,
                                   decoration: BoxDecoration(
                                     color: highlighted
-                                        ? scheme.primaryContainer.withValues(
-                                            alpha: 0.4,
-                                          )
+                                        ? p.pastelHoney.withValues(alpha: 0.7)
                                         : null,
                                     border: Border(
-                                      top: BorderSide(
-                                        color: scheme.outlineVariant,
-                                      ),
+                                      top: BorderSide(color: p.border),
                                     ),
                                   ),
                                   child: Row(
@@ -443,7 +481,7 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                                         CrossAxisAlignment.start,
                                     children: [
                                       SizedBox(
-                                        width: 56,
+                                        width: 52,
                                         child: Padding(
                                           padding: const EdgeInsets.only(
                                             top: 4,
@@ -452,13 +490,11 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                                           child: Text(
                                             '${h.toString().padLeft(2, '0')}:00',
                                             textAlign: TextAlign.right,
-                                            style: Theme.of(context)
-                                                .textTheme
-                                                .labelSmall
-                                                ?.copyWith(
-                                                  color:
-                                                      scheme.onSurfaceVariant,
-                                                ),
+                                            style: TextStyle(
+                                              fontSize: 11,
+                                              fontWeight: FontWeight.w700,
+                                              color: p.inkMuted,
+                                            ),
                                           ),
                                         ),
                                       ),
@@ -471,8 +507,6 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                           ),
                       ],
                     ),
-
-                    // Scheduled task blocks
                     for (final task in dayBlocks)
                       _buildTaskBlock(
                         context,
@@ -485,11 +519,9 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                             ? parseHexColor(
                                 categoryMap[task.categoryId]!.colorHex,
                               )
-                            : scheme.primary,
+                            : p.nav,
                         isOverlapping: overlappingIds.contains(task.id),
                       ),
-
-                    // Actual tracked TimeEntries overlay
                     if (_showActualOverlay)
                       for (final entry in dayEntries)
                         _buildActualEntryOverlay(
@@ -512,36 +544,7 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
         showDragHandle: true,
         builder: (sheetCtx) => Padding(
           padding: const EdgeInsets.fromLTRB(12, 0, 12, 20),
-          // table_calendar 3.3 uses package:flutter/material.dart InkWell.
-          child: legacy_material.Material(
-            type: legacy_material.MaterialType.transparency,
-            child: TableCalendar<String>(
-              firstDay: DateTime(2020),
-              lastDay: DateTime(2035),
-              focusedDay: _focusedDay,
-              selectedDayPredicate: (day) =>
-                  AppDateUtils.isSameLocalDay(day, _selectedDay),
-              onDaySelected: (selected, focused) {
-                setState(() {
-                  _selectedDay = DateTime(
-                    selected.year,
-                    selected.month,
-                    selected.day,
-                  );
-                  _focusedDay = focused;
-                });
-                Navigator.of(sheetCtx).pop();
-              },
-              headerStyle: const HeaderStyle(
-                formatButtonVisible: false,
-                titleCentered: true,
-              ),
-              eventLoader: (day) =>
-                  eventKeys.contains(AppDateUtils.localDateKey(day))
-                  ? const ['task']
-                  : const [],
-            ),
-          ),
+          child: buildMiniCalendar(onPicked: () => Navigator.pop(sheetCtx)),
         ),
       );
     }
@@ -559,16 +562,19 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
                   child: Text(
-                    'Unscheduled (${unscheduled.length}) — tap to schedule today',
-                    style: Theme.of(context).textTheme.titleSmall
-                        ?.copyWith(fontWeight: FontWeight.w700),
+                    'Chưa xếp giờ (${unscheduled.length}) — chạm để chọn giờ',
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w900,
+                      color: p.ink,
+                    ),
                   ),
                 ),
                 const Divider(height: 1),
                 Expanded(
                   child: unscheduled.isEmpty
                       ? const Center(
-                          child: Text('All open tasks are scheduled.'),
+                          child: Text('Mọi việc đều đã xếp giờ rồi!'),
                         )
                       : ListView.separated(
                           itemCount: unscheduled.length,
@@ -580,6 +586,10 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                                 t.title,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  color: p.ink,
+                                ),
                               ),
                               trailing: const Icon(
                                 Icons.schedule_send_rounded,
@@ -629,80 +639,61 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
       );
     }
 
-    final isWideScreen = MediaQuery.sizeOf(context).width >= 900;
-
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Timeline'),
+        title: const Text('Lịch ngày.'),
         actions: [
           if (!isWideScreen) ...[
-            IconButton(
-              tooltip: 'Pick date',
-              icon: const Icon(Icons.calendar_month_outlined),
+            StampIconButton(
+              size: 38,
+              tooltip: 'Chọn ngày',
+              icon: Icons.calendar_month_outlined,
               onPressed: openMonthPickerSheet,
             ),
-            IconButton(
-              tooltip: 'Unscheduled tasks',
-              icon: Badge.count(
-                count: unscheduled.length,
-                isLabelVisible: unscheduled.isNotEmpty,
-                child: const Icon(Icons.inbox_outlined),
+            const SizedBox(width: 6),
+            Badge.count(
+              count: unscheduled.length,
+              isLabelVisible: unscheduled.isNotEmpty,
+              child: StampIconButton(
+                size: 38,
+                tooltip: 'Việc chưa xếp giờ',
+                backgroundColor: p.pastelHoney,
+                icon: Icons.inbox_outlined,
+                onPressed: openUnscheduledSheet,
               ),
-              onPressed: openUnscheduledSheet,
             ),
+            const SizedBox(width: 6),
           ],
           Padding(
             padding: const EdgeInsets.only(right: 12),
-            child: isWideScreen
-                ? FilledButton.icon(
-                    onPressed: () {
-                      final start = DateTime(
-                        _selectedDay.year,
-                        _selectedDay.month,
-                        _selectedDay.day,
-                        9,
-                      );
-                      showTaskFormDialog(
-                        context,
-                        initialScheduledStartMs: start
-                            .toUtc()
-                            .millisecondsSinceEpoch,
-                        initialScheduledEndMs: start
-                            .add(const Duration(hours: 1))
-                            .toUtc()
-                            .millisecondsSinceEpoch,
-                      );
-                    },
-                    icon: const Icon(Icons.add, size: 18),
-                    label: const Text('Add block'),
-                  )
-                : IconButton.filled(
-                    tooltip: 'Add block',
-                    icon: const Icon(Icons.add, size: 20),
-                    onPressed: () {
-                      final start = DateTime(
-                        _selectedDay.year,
-                        _selectedDay.month,
-                        _selectedDay.day,
-                        9,
-                      );
-                      showTaskFormDialog(
-                        context,
-                        initialScheduledStartMs: start
-                            .toUtc()
-                            .millisecondsSinceEpoch,
-                        initialScheduledEndMs: start
-                            .add(const Duration(hours: 1))
-                            .toUtc()
-                            .millisecondsSinceEpoch,
-                      );
-                    },
-                  ),
+            child: StampIconButton(
+              size: 38,
+              tooltip: 'Thêm khung giờ',
+              backgroundColor: p.nav,
+              iconColor: p.navOn,
+              icon: Icons.add_rounded,
+              onPressed: () {
+                final start = DateTime(
+                  _selectedDay.year,
+                  _selectedDay.month,
+                  _selectedDay.day,
+                  9,
+                );
+                showTaskFormDialog(
+                  context,
+                  initialScheduledStartMs: start.toUtc().millisecondsSinceEpoch,
+                  initialScheduledEndMs: start
+                      .add(const Duration(hours: 1))
+                      .toUtc()
+                      .millisecondsSinceEpoch,
+                );
+              },
+            ),
           ),
         ],
       ),
       body: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
         child: isWideScreen
             ? Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -725,6 +716,7 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
     required Color color,
     required bool isOverlapping,
   }) {
+    final p = context.cozy;
     final startLocal = AppDateUtils.fromEpochMsLocal(task.scheduledStart!);
     final endLocal = AppDateUtils.fromEpochMsLocal(task.scheduledEnd!);
     final startMins = startLocal.difference(dayStartLocal).inMinutes;
@@ -734,28 +726,35 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
     if (top + rawHeight <= 0 || top >= timelineHeight) {
       return const SizedBox.shrink();
     }
-    final clampedTop = top.clamp(0.0, timelineHeight - 28);
-    final height = rawHeight.clamp(28.0, timelineHeight - clampedTop);
+    final clampedTop = top.clamp(0.0, timelineHeight - 30);
+    final height = rawHeight.clamp(30.0, timelineHeight - clampedTop);
 
     final blockContent = Container(
       height: height,
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.16),
-        borderRadius: BorderRadius.circular(8),
+        color: color.withValues(alpha: 0.2),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: isOverlapping ? Theme.of(context).colorScheme.error : color,
-          width: isOverlapping ? 1.8 : 1.0,
+          color: isOverlapping ? p.danger : color,
+          width: isOverlapping ? 2.0 : 1.5,
         ),
+        boxShadow: [
+          BoxShadow(
+            color: p.shadowHard,
+            offset: const Offset(0, 2),
+            blurRadius: 0,
+          ),
+        ],
       ),
       child: Row(
         children: [
           Container(
-            width: 3,
+            width: 4,
             margin: const EdgeInsets.only(right: 8),
             decoration: BoxDecoration(
               color: color,
-              borderRadius: BorderRadius.circular(2),
+              borderRadius: BorderRadius.circular(3),
             ),
           ),
           Expanded(
@@ -767,25 +766,28 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                   task.title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.bodySmall
-                      ?.copyWith(fontWeight: FontWeight.w700),
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w800,
+                    color: p.ink,
+                  ),
                 ),
                 if (height >= 40)
                   Text(
                     '${AppDateUtils.formatTimeOfDay(startLocal)} – ${AppDateUtils.formatTimeOfDay(endLocal)}',
-                    style: Theme.of(context).textTheme.labelSmall,
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: p.inkMuted,
+                    ),
                   ),
               ],
             ),
           ),
           if (isOverlapping)
-            Icon(
-              Icons.warning_amber_rounded,
-              size: 16,
-              color: Theme.of(context).colorScheme.error,
-            ),
+            Icon(Icons.warning_amber_rounded, size: 16, color: p.danger),
           IconButton(
-            tooltip: 'Unschedule',
+            tooltip: 'Bỏ khỏi lịch',
             visualDensity: VisualDensity.compact,
             icon: const Icon(Icons.close, size: 15),
             onPressed: () =>
@@ -796,15 +798,15 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
     );
 
     return Positioned(
-      left: 64,
+      left: 58,
       right: 18,
       top: clampedTop,
       child: Draggable<Task>(
         data: task,
         feedback: Material(
           elevation: 6,
-          borderRadius: BorderRadius.circular(8),
-          child: SizedBox(width: 280, child: blockContent),
+          borderRadius: BorderRadius.circular(12),
+          child: SizedBox(width: 260, child: blockContent),
         ),
         childWhenDragging: Opacity(opacity: 0.3, child: blockContent),
         child: GestureDetector(
@@ -820,6 +822,7 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
     required DateTime dayStartLocal,
     required double timelineHeight,
   }) {
+    final p = context.cozy;
     final startLocal = AppDateUtils.fromEpochMsLocal(entry.startTimeUtc);
     final durSec = entry.durationSeconds ?? 0;
     if (durSec <= 0) return const SizedBox.shrink();
@@ -838,11 +841,12 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
       width: 10,
       height: clampedHeight,
       child: Tooltip(
-        message: 'Actual: ${AppDateUtils.formatDuration(durSec)}',
+        message: 'Thực tế: ${AppDateUtils.formatDuration(durSec)}',
         child: DecoratedBox(
           decoration: BoxDecoration(
-            color: const Color(0xFF10B981).withValues(alpha: 0.78),
-            borderRadius: BorderRadius.circular(4),
+            color: p.accent,
+            borderRadius: BorderRadius.circular(5),
+            border: Border.all(color: p.ink, width: 1),
           ),
         ),
       ),

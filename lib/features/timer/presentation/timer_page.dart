@@ -3,9 +3,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_constants.dart';
 import '../../../core/database/app_database.dart';
+import '../../../core/theme/cozy_palette.dart';
 import '../../../core/utils/clock.dart';
 import '../../../core/utils/date_utils.dart';
 import '../../../shared/widgets/empty_state.dart';
+import '../../../shared/widgets/mochi_mascot.dart';
+import '../../../shared/widgets/stamp_button.dart';
 import '../../../shared/widgets/undo_snackbar.dart';
 import '../../settings/data/settings_repository.dart';
 import '../../tasks/data/task_repository.dart';
@@ -61,7 +64,7 @@ class _TimerPageState extends ConsumerState<TimerPage> {
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
-          title: const Text('Log Manual Time'),
+          title: const Text('Ghi bù thời gian.'),
           content: SizedBox(
             width: 400,
             child: Column(
@@ -72,11 +75,11 @@ class _TimerPageState extends ConsumerState<TimerPage> {
                   initialValue: tasks.any((t) => t.id == selectedTaskId)
                       ? selectedTaskId
                       : null,
-                  decoration: const InputDecoration(labelText: 'Task'),
+                  decoration: const InputDecoration(labelText: 'Công việc'),
                   items: [
                     const DropdownMenuItem<String?>(
                       value: null,
-                      child: Text('Quick Focus (no task)'),
+                      child: Text('Tập trung tự do (không gắn việc)'),
                     ),
                     for (final t in tasks)
                       DropdownMenuItem<String?>(
@@ -93,12 +96,15 @@ class _TimerPageState extends ConsumerState<TimerPage> {
                       child: DropdownButtonFormField<TimeEntryType>(
                         isExpanded: true,
                         initialValue: entryType,
-                        decoration: const InputDecoration(labelText: 'Type'),
+                        decoration: const InputDecoration(labelText: 'Chế độ'),
                         items: [
                           for (final type in TimeEntryType.values)
                             DropdownMenuItem(
                               value: type,
-                              child: Text(type.label),
+                              child: Text(
+                                type.label,
+                                overflow: TextOverflow.ellipsis,
+                              ),
                             ),
                         ],
                         onChanged: (v) {
@@ -111,7 +117,7 @@ class _TimerPageState extends ConsumerState<TimerPage> {
                       child: TextField(
                         controller: minutesController,
                         keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(labelText: 'Minutes'),
+                        decoration: const InputDecoration(labelText: 'Số phút'),
                       ),
                     ),
                   ],
@@ -120,7 +126,7 @@ class _TimerPageState extends ConsumerState<TimerPage> {
                 TextField(
                   controller: notesController,
                   decoration: const InputDecoration(
-                    labelText: 'Notes (optional)',
+                    labelText: 'Ghi chú (tùy chọn)',
                   ),
                 ),
               ],
@@ -129,11 +135,11 @@ class _TimerPageState extends ConsumerState<TimerPage> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context, false),
-              child: const Text('Cancel'),
+              child: const Text('Hủy'),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(context, true),
-              child: const Text('Save'),
+              child: const Text('Lưu lại'),
             ),
           ],
         ),
@@ -163,6 +169,7 @@ class _TimerPageState extends ConsumerState<TimerPage> {
 
   @override
   Widget build(BuildContext context) {
+    final p = context.cozy;
     final timerState = ref.watch(timerControllerProvider);
     final controller = ref.read(timerControllerProvider.notifier);
     final prefs =
@@ -173,9 +180,9 @@ class _TimerPageState extends ConsumerState<TimerPage> {
         .toList();
     final taskById = {for (final t in allTasks) t.id: t};
     final entries = ref.watch(timeEntriesStreamProvider).value ?? const [];
-    final scheme = Theme.of(context).colorScheme;
 
     final active = timerState.active;
+    final activeMode = active?.mode ?? timerState.selectedMode;
     final elapsed = active?.elapsedSeconds(timerState.nowUtcMs) ?? 0;
     final remaining = active?.remainingSeconds(timerState.nowUtcMs);
     final idleTarget = switch (timerState.selectedMode) {
@@ -193,215 +200,310 @@ class _TimerPageState extends ConsumerState<TimerPage> {
     final suspiciouslyLong =
         active != null && active.isSuspiciouslyLong(timerState.nowUtcMs);
 
+    final mascotMood = active == null
+        ? (timerState.lastCompletedMessage != null
+              ? MochiMood.celebrate
+              : MochiMood.idle)
+        : (active.isPaused || active.mode.isBreak
+              ? MochiMood.sleepy
+              : MochiMood.focus);
+
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Focus Timer'),
+        title: const Text('Tập trung.'),
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 12),
-            child: FilledButton.tonalIcon(
+            child: StampIconButton(
+              size: 38,
+              tooltip: 'Ghi bù thời gian',
+              backgroundColor: p.pastelHoney,
+              icon: Icons.edit_calendar_outlined,
               onPressed: () => _showManualEntryDialog(openTasks),
-              icon: const Icon(Icons.edit_calendar_outlined, size: 18),
-              label: const Text('Manual entry'),
             ),
           ),
         ],
       ),
       body: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
         child: LayoutBuilder(
           builder: (context, constraints) {
             final isWide = constraints.maxWidth >= 820;
-            final timerPanel = Card(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (timerState.lastCompletedMessage != null) ...[
-                      MaterialBanner(
-                        content: Text(timerState.lastCompletedMessage!),
-                        actions: [
+
+            final timerPanel = BentoCard(
+              color: activeMode.isBreak ? p.pastelSage : p.card,
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (timerState.lastCompletedMessage != null) ...[
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
+                      ),
+                      decoration: BoxDecoration(
+                        color: p.pastelSage,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: p.border, width: 1.4),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(Icons.celebration_rounded, color: p.nav),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              'Tuyệt vời! Đã lưu phiên vào nhật ký.',
+                              style: TextStyle(
+                                fontWeight: FontWeight.w800,
+                                color: p.ink,
+                              ),
+                            ),
+                          ),
                           TextButton(
                             onPressed: controller.dismissMessage,
                             child: const Text('OK'),
                           ),
                         ],
                       ),
-                      const SizedBox(height: 12),
-                    ],
-                    if (suspiciouslyLong) ...[
-                      Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: scheme.errorContainer.withValues(alpha: 0.5),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Text(
-                              'Running for ${AppDateUtils.formatDuration(elapsed)}. Did you leave the timer running?',
-                              style: TextStyle(
-                                color: scheme.onErrorContainer,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                            Wrap(
-                              spacing: 8,
-                              children: [
-                                FilledButton.tonal(
-                                  onPressed: () => controller.stopAndSave(
-                                    capDurationSeconds: 3600,
-                                  ),
-                                  child: const Text('Cap to 1h & Save'),
-                                ),
-                                OutlinedButton(
-                                  onPressed: controller.discardActive,
-                                  child: const Text('Discard'),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                    ],
-                    SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: SegmentedButton<TimeEntryType>(
-                        segments: [
-                          for (final mode in TimeEntryType.values)
-                            ButtonSegment(value: mode, label: Text(mode.label)),
-                        ],
-                        selected: {active?.mode ?? timerState.selectedMode},
-                        onSelectionChanged: active != null
-                            ? null
-                            : (sel) => controller.selectMode(sel.first),
-                      ),
                     ),
-                    const SizedBox(height: 24),
-                    SizedBox(
-                      width: 220,
-                      height: 220,
-                      child: Stack(
-                        alignment: Alignment.center,
+                    const SizedBox(height: 12),
+                  ],
+                  if (suspiciouslyLong) ...[
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: p.pastelPeach,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: p.danger, width: 1.5),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          SizedBox.expand(
-                            child: CircularProgressIndicator(
-                              value: active == null
-                                  ? 0
-                                  : (active.targetDurationSeconds == null
-                                        ? null
-                                        : progressValue),
-                              strokeWidth: 10,
-                              backgroundColor: scheme.surfaceContainerHighest,
-                              color:
-                                  (active?.mode ?? timerState.selectedMode)
-                                      .isBreak
-                                  ? const Color(0xFF10B981)
-                                  : scheme.primary,
+                          Text(
+                            'Đồng hồ đã chạy ${AppDateUtils.formatDuration(elapsed)}. Bạn có quên tắt không?',
+                            style: TextStyle(
+                              color: p.ink,
+                              fontWeight: FontWeight.w800,
                             ),
                           ),
-                          Column(
-                            mainAxisSize: MainAxisSize.min,
+                          const SizedBox(height: 8),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
                             children: [
-                              Text(
-                                AppDateUtils.formatClockTimer(displaySeconds),
-                                style: Theme.of(context).textTheme.displaySmall
-                                    ?.copyWith(
-                                      fontWeight: FontWeight.w700,
-                                      fontFeatures: const [
-                                        FontFeature.tabularFigures(),
-                                      ],
-                                    ),
+                              StampButton(
+                                backgroundColor: p.accent,
+                                foregroundColor: const Color(0xFF2B220B),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 8,
+                                ),
+                                onPressed: () => controller.stopAndSave(
+                                  capDurationSeconds: 3600,
+                                ),
+                                child: const Text('Cắt còn 1 giờ & Lưu'),
                               ),
-                              const SizedBox(height: 4),
-                              Text(
-                                active == null
-                                    ? 'Ready'
-                                    : (active.isPaused ? 'Paused' : 'Focusing'),
-                                style: Theme.of(context).textTheme.bodyMedium
-                                    ?.copyWith(color: scheme.onSurfaceVariant),
+                              StampButton(
+                                backgroundColor: p.card,
+                                foregroundColor: p.ink,
+                                borderColor: p.border,
+                                shadowColor: p.shadowHard,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 8,
+                                ),
+                                onPressed: controller.discardActive,
+                                child: const Text('Hủy phiên'),
                               ),
                             ],
                           ),
                         ],
                       ),
                     ),
-                    const SizedBox(height: 24),
-                    ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 360),
-                      child: DropdownButtonFormField<String?>(
-                        isExpanded: true,
-                        initialValue:
-                            openTasks.any(
-                              (t) =>
-                                  t.id ==
-                                  (active?.taskId ?? timerState.selectedTaskId),
-                            )
-                            ? (active?.taskId ?? timerState.selectedTaskId)
-                            : null,
-                        decoration: const InputDecoration(
-                          labelText: 'Linked task',
-                        ),
-                        items: [
-                          const DropdownMenuItem<String?>(
-                            value: null,
-                            child: Text('Quick Focus (no task)'),
+                    const SizedBox(height: 14),
+                  ],
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: SegmentedButton<TimeEntryType>(
+                      segments: [
+                        for (final mode in TimeEntryType.values)
+                          ButtonSegment(value: mode, label: Text(mode.label)),
+                      ],
+                      selected: {activeMode},
+                      onSelectionChanged: active != null
+                          ? null
+                          : (sel) => controller.selectMode(sel.first),
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  MochiMascot(size: 62, mood: mascotMood),
+                  const SizedBox(height: 8),
+                  SizedBox(
+                    width: 210,
+                    height: 210,
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        SizedBox.expand(
+                          child: CircularProgressIndicator(
+                            value: active == null
+                                ? 0
+                                : (active.targetDurationSeconds == null
+                                      ? null
+                                      : progressValue),
+                            strokeWidth: 12,
+                            strokeCap: StrokeCap.round,
+                            backgroundColor: p.paper,
+                            color: activeMode.isBreak ? p.nav : p.accent,
                           ),
-                          for (final t in openTasks)
-                            DropdownMenuItem<String?>(
-                              value: t.id,
-                              child: Text(
-                                t.title,
-                                overflow: TextOverflow.ellipsis,
+                        ),
+                        Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              AppDateUtils.formatClockTimer(displaySeconds),
+                              style: TextStyle(
+                                fontSize: 38,
+                                fontWeight: FontWeight.w900,
+                                color: p.ink,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
                               ),
                             ),
-                        ],
-                        onChanged: controller.selectTask,
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-                    Wrap(
-                      spacing: 10,
-                      runSpacing: 10,
-                      alignment: WrapAlignment.center,
-                      children: [
-                        if (active == null)
-                          FilledButton.icon(
-                            onPressed: controller.start,
-                            icon: const Icon(Icons.play_arrow_rounded),
-                            label: const Text('Start'),
-                          )
-                        else ...[
-                          if (active.isPaused)
-                            FilledButton.icon(
-                              onPressed: controller.resume,
-                              icon: const Icon(Icons.play_arrow_rounded),
-                              label: const Text('Resume'),
-                            )
-                          else
-                            FilledButton.tonalIcon(
-                              onPressed: controller.pause,
-                              icon: const Icon(Icons.pause_rounded),
-                              label: const Text('Pause'),
+                            Text(
+                              active == null
+                                  ? 'Sẵn sàng!'
+                                  : (active.isPaused
+                                        ? 'Đang tạm dừng'
+                                        : (active.mode.isBreak
+                                              ? 'Nghỉ ngơi nha'
+                                              : 'Đang tập trung...')),
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                                color: p.inkMuted,
+                              ),
                             ),
-                          FilledButton.icon(
-                            onPressed: controller.stopAndSave,
-                            icon: const Icon(Icons.stop_rounded),
-                            label: const Text('Stop & Save'),
-                          ),
-                          TextButton(
-                            onPressed: controller.discardActive,
-                            child: const Text('Discard'),
-                          ),
-                        ],
+                          ],
+                        ),
                       ],
                     ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(height: 18),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 360),
+                    child: DropdownButtonFormField<String?>(
+                      isExpanded: true,
+                      initialValue:
+                          openTasks.any(
+                            (t) =>
+                                t.id ==
+                                (active?.taskId ?? timerState.selectedTaskId),
+                          )
+                          ? (active?.taskId ?? timerState.selectedTaskId)
+                          : null,
+                      decoration: const InputDecoration(
+                        labelText: 'Gắn với việc (tùy chọn)',
+                      ),
+                      items: [
+                        const DropdownMenuItem<String?>(
+                          value: null,
+                          child: Text('Tập trung tự do (không gắn việc)'),
+                        ),
+                        for (final t in openTasks)
+                          DropdownMenuItem<String?>(
+                            value: t.id,
+                            child: Text(
+                              t.title,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                      ],
+                      onChanged: controller.selectTask,
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  Wrap(
+                    spacing: 10,
+                    runSpacing: 10,
+                    alignment: WrapAlignment.center,
+                    children: [
+                      if (active == null)
+                        StampButton(
+                          backgroundColor: p.accent,
+                          foregroundColor: const Color(0xFF2B220B),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 26,
+                            vertical: 13,
+                          ),
+                          onPressed: controller.start,
+                          child: const Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.play_arrow_rounded, size: 22),
+                              SizedBox(width: 4),
+                              Text('Bắt đầu'),
+                            ],
+                          ),
+                        )
+                      else ...[
+                        if (active.isPaused)
+                          StampButton(
+                            backgroundColor: p.accent,
+                            foregroundColor: const Color(0xFF2B220B),
+                            onPressed: controller.resume,
+                            child: const Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(Icons.play_arrow_rounded),
+                                SizedBox(width: 4),
+                                Text('Tiếp tục'),
+                              ],
+                            ),
+                          )
+                        else
+                          StampButton(
+                            backgroundColor: p.pastelHoney,
+                            foregroundColor: p.ink,
+                            borderColor: p.border,
+                            shadowColor: p.shadowHard,
+                            onPressed: controller.pause,
+                            child: const Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(Icons.pause_rounded),
+                                SizedBox(width: 4),
+                                Text('Tạm dừng'),
+                              ],
+                            ),
+                          ),
+                        StampButton(
+                          onPressed: controller.stopAndSave,
+                          child: const Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.stop_rounded),
+                              SizedBox(width: 4),
+                              Text('Dừng & Lưu'),
+                            ],
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: controller.discardActive,
+                          child: Text(
+                            'Bỏ phiên',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w800,
+                              color: p.danger,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ],
               ),
             );
 
@@ -411,8 +513,9 @@ class _TimerPageState extends ConsumerState<TimerPage> {
                   padding: EdgeInsets.symmetric(vertical: 16),
                   child: EmptyState(
                     icon: Icons.timer_off_outlined,
-                    title: 'No sessions recorded yet',
-                    subtitle: 'Start a focus session or log a manual entry.',
+                    mood: MochiMood.peek,
+                    title: 'Chưa có phiên nào được lưu',
+                    subtitle: 'Bấm Bắt đầu hoặc nút ghi bù ở góc trên nha!',
                   ),
                 );
               }
@@ -426,28 +529,42 @@ class _TimerPageState extends ConsumerState<TimerPage> {
                 itemBuilder: (context, index) {
                   final entry = entries[index];
                   final taskTitle = entry.taskId != null
-                      ? (taskById[entry.taskId]?.title ?? 'Deleted task')
-                      : 'Quick Focus';
+                      ? (taskById[entry.taskId]?.title ?? 'Việc đã xóa')
+                      : 'Tập trung tự do';
                   final startLocal = AppDateUtils.fromEpochMsLocal(
                     entry.startTimeUtc,
                   );
                   final type = TimeEntryType.fromValue(entry.entryType);
                   return ListTile(
-                    leading: Icon(
-                      type.isBreak ? Icons.coffee_outlined : Icons.bolt_rounded,
-                      color: type.isBreak
-                          ? const Color(0xFF10B981)
-                          : scheme.primary,
+                    leading: CircleAvatar(
+                      backgroundColor: type.isBreak
+                          ? p.pastelSage
+                          : p.pastelHoney,
+                      child: Icon(
+                        type.isBreak
+                            ? Icons.coffee_outlined
+                            : Icons.bolt_rounded,
+                        color: p.ink,
+                        size: 18,
+                      ),
                     ),
                     title: Text(
                       taskTitle,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w800,
+                        color: p.ink,
+                      ),
                     ),
                     subtitle: Text(
                       '${type.label} • ${AppDateUtils.formatShortDate(startLocal)} '
                       '${AppDateUtils.formatTimeOfDay(startLocal)}'
-                      '${entry.isManual ? ' • Manual' : ''}',
+                      '${entry.isManual ? ' • Ghi bù' : ''}',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w600,
+                        color: p.inkMuted,
+                      ),
                     ),
                     trailing: Row(
                       mainAxisSize: MainAxisSize.min,
@@ -456,18 +573,25 @@ class _TimerPageState extends ConsumerState<TimerPage> {
                           AppDateUtils.formatDuration(
                             entry.durationSeconds ?? 0,
                           ),
-                          style: const TextStyle(fontWeight: FontWeight.w600),
+                          style: TextStyle(
+                            fontWeight: FontWeight.w900,
+                            color: p.ink,
+                          ),
                         ),
                         IconButton(
-                          tooltip: 'Delete entry',
-                          icon: const Icon(Icons.delete_outline, size: 18),
+                          tooltip: 'Xóa phiên',
+                          icon: Icon(
+                            Icons.delete_outline,
+                            size: 18,
+                            color: p.inkMuted,
+                          ),
                           onPressed: () async {
                             final repo = ref.read(timeEntryRepositoryProvider);
                             await repo.softDeleteEntry(entry.id);
                             if (context.mounted) {
                               showUndoSnackBar(
                                 context,
-                                message: 'Session deleted',
+                                message: 'Đã xóa phiên tập trung',
                                 onUndo: () => repo.restoreEntry(entry.id),
                               );
                             }
@@ -480,6 +604,18 @@ class _TimerPageState extends ConsumerState<TimerPage> {
               );
             }
 
+            final historyCardHeader = Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+              child: Text(
+                'Nhật ký phiên. (${entries.length})',
+                style: TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w900,
+                  color: p.ink,
+                ),
+              ),
+            );
+
             if (isWide) {
               return Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -491,18 +627,12 @@ class _TimerPageState extends ConsumerState<TimerPage> {
                   const SizedBox(width: 16),
                   Expanded(
                     flex: 4,
-                    child: Card(
+                    child: BentoCard(
+                      padding: EdgeInsets.zero,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
-                            child: Text(
-                              'Session History (${entries.length})',
-                              style: Theme.of(context).textTheme.titleMedium
-                                  ?.copyWith(fontWeight: FontWeight.w600),
-                            ),
-                          ),
+                          historyCardHeader,
                           const Divider(height: 1),
                           Expanded(child: buildHistoryList(shrinkWrap: false)),
                         ],
@@ -513,23 +643,18 @@ class _TimerPageState extends ConsumerState<TimerPage> {
               );
             }
             return SingleChildScrollView(
+              padding: const EdgeInsets.only(bottom: 76),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   timerPanel,
-                  const SizedBox(height: 16),
-                  Card(
+                  const SizedBox(height: 14),
+                  BentoCard(
+                    padding: EdgeInsets.zero,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
-                          child: Text(
-                            'Session History (${entries.length})',
-                            style: Theme.of(context).textTheme.titleMedium
-                                ?.copyWith(fontWeight: FontWeight.w600),
-                          ),
-                        ),
+                        historyCardHeader,
                         const Divider(height: 1),
                         buildHistoryList(shrinkWrap: true),
                       ],

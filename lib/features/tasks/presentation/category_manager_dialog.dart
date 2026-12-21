@@ -79,129 +79,134 @@ class _CategoryManagerDialogState
     final categories = ref.watch(categoriesStreamProvider).value ?? const [];
 
     return AlertDialog(
-      title: const Text('Manage Categories'),
+      title: const Text('Nhóm công việc.'),
       content: SizedBox(
         width: 440,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxHeight: 220),
-              child: ListView.builder(
-                shrinkWrap: true,
-                itemCount: categories.length,
-                itemBuilder: (context, index) {
-                  final c = categories[index];
-                  final color = parseHexColor(c.colorHex);
-                  return ListTile(
-                    dense: true,
-                    contentPadding: EdgeInsets.zero,
-                    leading: CircleAvatar(
-                      radius: 15,
-                      backgroundColor: color.withValues(alpha: 0.16),
-                      child: Icon(
-                        resolveCategoryIcon(c.iconName),
-                        size: 16,
-                        color: color,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxHeight: 200),
+                child: ListView.builder(
+                  shrinkWrap: true,
+                  itemCount: categories.length,
+                  itemBuilder: (context, index) {
+                    final c = categories[index];
+                    final color = parseHexColor(c.colorHex);
+                    return ListTile(
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      leading: CircleAvatar(
+                        radius: 15,
+                        backgroundColor: color.withValues(alpha: 0.16),
+                        child: Icon(
+                          resolveCategoryIcon(c.iconName),
+                          size: 16,
+                          color: color,
+                        ),
+                      ),
+                      title: Text(c.name),
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          IconButton(
+                            tooltip: 'Sửa',
+                            icon: const Icon(Icons.edit_outlined, size: 18),
+                            onPressed: () => _startEdit(c),
+                          ),
+                          IconButton(
+                            tooltip: 'Xóa',
+                            icon: const Icon(Icons.delete_outline, size: 18),
+                            onPressed: () async {
+                              await ref
+                                  .read(categoryRepositoryProvider)
+                                  .softDeleteCategory(c.id);
+                              if (context.mounted) {
+                                showUndoSnackBar(
+                                  context,
+                                  message: 'Đã xóa "${c.name}"',
+                                  onUndo: () => ref
+                                      .read(categoryRepositoryProvider)
+                                      .restoreCategory(c.id),
+                                );
+                              }
+                            },
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+              ),
+              const Divider(height: 24),
+              TextField(
+                controller: _nameController,
+                decoration: InputDecoration(
+                  labelText: _editingId == null
+                      ? 'Tên nhóm mới'
+                      : 'Sửa tên nhóm',
+                ),
+                onSubmitted: (_) => _save(),
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final hex in categoryColorPalette)
+                    InkWell(
+                      borderRadius: BorderRadius.circular(14),
+                      onTap: () => setState(() => _selectedColor = hex),
+                      child: Container(
+                        width: 26,
+                        height: 26,
+                        decoration: BoxDecoration(
+                          color: parseHexColor(hex),
+                          shape: BoxShape.circle,
+                          border: _selectedColor == hex
+                              ? Border.all(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurface,
+                                  width: 2.5,
+                                )
+                              : null,
+                        ),
                       ),
                     ),
-                    title: Text(c.name),
-                    trailing: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        IconButton(
-                          tooltip: 'Edit',
-                          icon: const Icon(Icons.edit_outlined, size: 18),
-                          onPressed: () => _startEdit(c),
-                        ),
-                        IconButton(
-                          tooltip: 'Delete',
-                          icon: const Icon(Icons.delete_outline, size: 18),
-                          onPressed: () async {
-                            await ref
-                                .read(categoryRepositoryProvider)
-                                .softDeleteCategory(c.id);
-                            if (context.mounted) {
-                              showUndoSnackBar(
-                                context,
-                                message: 'Deleted "${c.name}"',
-                                onUndo: () => ref
-                                    .read(categoryRepositoryProvider)
-                                    .restoreCategory(c.id),
-                              );
-                            }
-                          },
-                        ),
-                      ],
-                    ),
-                  );
-                },
+                ],
               ),
-            ),
-            const Divider(height: 24),
-            TextField(
-              controller: _nameController,
-              decoration: InputDecoration(
-                labelText: _editingId == null
-                    ? 'New category name'
-                    : 'Edit category name',
-              ),
-              onSubmitted: (_) => _save(),
-            ),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final hex in categoryColorPalette)
-                  InkWell(
-                    borderRadius: BorderRadius.circular(14),
-                    onTap: () => setState(() => _selectedColor = hex),
-                    child: Container(
-                      width: 26,
-                      height: 26,
-                      decoration: BoxDecoration(
-                        color: parseHexColor(hex),
-                        shape: BoxShape.circle,
-                        border: _selectedColor == hex
-                            ? Border.all(
-                                color: Theme.of(context).colorScheme.onSurface,
-                                width: 2.5,
-                              )
-                            : null,
-                      ),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 4,
+                runSpacing: 4,
+                children: [
+                  for (final entry in categoryIcons.entries)
+                    IconButton(
+                      iconSize: 20,
+                      isSelected: _selectedIcon == entry.key,
+                      icon: Icon(entry.value),
+                      onPressed: () =>
+                          setState(() => _selectedIcon = entry.key),
                     ),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            Wrap(
-              spacing: 4,
-              runSpacing: 4,
-              children: [
-                for (final entry in categoryIcons.entries)
-                  IconButton(
-                    iconSize: 20,
-                    isSelected: _selectedIcon == entry.key,
-                    icon: Icon(entry.value),
-                    onPressed: () => setState(() => _selectedIcon = entry.key),
-                  ),
-              ],
-            ),
-          ],
+                ],
+              ),
+            ],
+          ),
         ),
       ),
       actions: [
         if (_editingId != null)
-          TextButton(onPressed: _resetForm, child: const Text('Cancel edit')),
+          TextButton(onPressed: _resetForm, child: const Text('Hủy sửa')),
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Close'),
+          child: const Text('Đóng'),
         ),
         FilledButton(
           onPressed: _save,
-          child: Text(_editingId == null ? 'Add' : 'Save'),
+          child: Text(_editingId == null ? 'Thêm' : 'Lưu'),
         ),
       ],
     );
