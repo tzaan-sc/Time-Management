@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../features/tasks/presentation/tasks_page.dart';
 import 'app_shell.dart';
 
 class _SlicePlaceholderPage extends StatelessWidget {
@@ -43,10 +44,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: '/tasks',
-                builder: (context, state) => const _SlicePlaceholderPage(
-                  title: 'Tasks & Inbox',
-                  subtitle: 'Task management coming in Slice 1.2',
-                ),
+                builder: (context, state) => const TasksPage(),
               ),
             ],
           ),
