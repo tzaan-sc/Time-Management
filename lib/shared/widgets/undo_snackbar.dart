@@ -4,7 +4,7 @@ void showUndoSnackBar(
   BuildContext context, {
   required String message,
   required VoidCallback onUndo,
-  String undoLabel = 'Undo',
+  String undoLabel = 'Hoàn tác',
 }) {
   final messenger = ScaffoldMessenger.maybeOf(context);
   if (messenger == null) return;
