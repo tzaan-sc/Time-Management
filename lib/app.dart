@@ -13,12 +13,13 @@ class PersonalTimeOsApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final router = ref.watch(appRouterProvider);
     final themeMode = ref.watch(themeModeProvider);
+    final paletteId = ref.watch(paletteIdProvider);
 
     return MaterialApp.router(
       title: AppConstants.appName,
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.light(),
-      darkTheme: AppTheme.dark(),
+      theme: AppTheme.light(paletteId),
+      darkTheme: AppTheme.dark(paletteId),
       themeMode: themeMode,
       routerConfig: router,
     );

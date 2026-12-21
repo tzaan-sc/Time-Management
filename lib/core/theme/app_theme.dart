@@ -1,84 +1,220 @@
+import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'cozy_palette.dart';
+
 abstract final class AppTheme {
-  static const Color _seed = Color(0xFF4F46E5);
-
-  static ThemeData light() {
-    final scheme = ColorScheme.fromSeed(
-      seedColor: _seed,
-      brightness: Brightness.light,
-      surface: const Color(0xFFF8FAFC),
-    );
-    return _base(scheme);
+  static ThemeData light([CozyPaletteId paletteId = CozyPaletteId.matcha]) {
+    return _build(CozyPalette.of(paletteId, isDark: false), isDark: false);
   }
 
-  static ThemeData dark() {
-    final scheme = ColorScheme.fromSeed(
-      seedColor: _seed,
-      brightness: Brightness.dark,
-      surface: const Color(0xFF0F172A),
-    );
-    return _base(scheme);
+  static ThemeData dark([CozyPaletteId paletteId = CozyPaletteId.matcha]) {
+    return _build(CozyPalette.of(paletteId, isDark: true), isDark: true);
   }
 
-  static ThemeData _base(ColorScheme scheme) {
-    final isDark = scheme.brightness == Brightness.dark;
-    final cardColor = isDark ? const Color(0xFF1E293B) : Colors.white;
-    final borderColor = isDark
-        ? const Color(0xFF334155)
-        : const Color(0xFFE2E8F0);
+  static ThemeData _build(CozyPalette p, {required bool isDark}) {
+    final fontFamily = GoogleFonts.nunito().fontFamily;
+    final scheme = ColorScheme(
+      brightness: isDark ? Brightness.dark : Brightness.light,
+      primary: p.nav,
+      onPrimary: p.navOn,
+      primaryContainer: isDark
+          ? p.pastelSage
+          : p.accentSoft.withValues(alpha: 0.45),
+      onPrimaryContainer: p.ink,
+      secondary: p.accent,
+      onSecondary: const Color(0xFF2B220B),
+      secondaryContainer: p.pastelHoney,
+      onSecondaryContainer: p.ink,
+      tertiary: p.pastelSky,
+      onTertiary: p.ink,
+      error: p.danger,
+      onError: Colors.white,
+      errorContainer: p.pastelPeach,
+      onErrorContainer: p.ink,
+      surface: p.paper,
+      onSurface: p.ink,
+      onSurfaceVariant: p.inkMuted,
+      surfaceContainerLowest: p.card,
+      surfaceContainerLow: p.card,
+      surfaceContainer: isDark
+          ? const Color(0xFF31352A)
+          : const Color(0xFFF6F0E2),
+      surfaceContainerHigh: isDark
+          ? const Color(0xFF383C30)
+          : const Color(0xFFEFE7D4),
+      surfaceContainerHighest: isDark
+          ? const Color(0xFF424738)
+          : const Color(0xFFE7DEC7),
+      outline: p.inkMuted.withValues(alpha: 0.45),
+      outlineVariant: p.border,
+    );
 
     return ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
-      scaffoldBackgroundColor: scheme.surface,
+      fontFamily: fontFamily,
+      scaffoldBackgroundColor: p.paper,
+      extensions: [CozyThemeExt(palette: p, isDark: isDark)],
+      textSelectionTheme: TextSelectionThemeData(
+        cursorColor: p.nav,
+        selectionColor: p.accentSoft.withValues(alpha: 0.55),
+        selectionHandleColor: p.accent,
+      ),
+      scrollbarTheme: ScrollbarThemeData(
+        thumbColor: WidgetStatePropertyAll(p.border),
+        radius: const Radius.circular(CozyRadii.pill),
+        thickness: const WidgetStatePropertyAll(5),
+      ),
       cardTheme: CardThemeData(
-        color: cardColor,
+        color: p.card,
         elevation: 0,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
-          side: BorderSide(color: borderColor),
+          borderRadius: BorderRadius.circular(CozyRadii.card),
+          side: BorderSide(color: p.border, width: 1.5),
+        ),
+      ),
+      appBarTheme: AppBarTheme(
+        backgroundColor: p.paper,
+        surfaceTintColor: Colors.transparent,
+        foregroundColor: p.ink,
+        elevation: 0,
+        centerTitle: false,
+        titleTextStyle: TextStyle(
+          fontFamily: fontFamily,
+          fontSize: 24,
+          fontWeight: FontWeight.w900,
+          color: p.ink,
+          letterSpacing: -0.4,
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: cardColor,
+        fillColor: p.card,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 14,
           vertical: 12,
         ),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
-          borderSide: BorderSide(color: borderColor),
+          borderRadius: BorderRadius.circular(CozyRadii.button),
+          borderSide: BorderSide(color: p.border, width: 1.5),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
-          borderSide: BorderSide(color: borderColor),
+          borderRadius: BorderRadius.circular(CozyRadii.button),
+          borderSide: BorderSide(color: p.border, width: 1.5),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
-          borderSide: BorderSide(color: scheme.primary, width: 1.5),
+          borderRadius: BorderRadius.circular(CozyRadii.button),
+          borderSide: BorderSide(color: p.nav, width: 2),
+        ),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          backgroundColor: p.nav,
+          foregroundColor: p.navOn,
+          textStyle: TextStyle(
+            fontFamily: fontFamily,
+            fontWeight: FontWeight.w800,
+          ),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(CozyRadii.button),
+          ),
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: p.ink,
+          side: BorderSide(color: p.border, width: 1.6),
+          textStyle: TextStyle(
+            fontFamily: fontFamily,
+            fontWeight: FontWeight.w700,
+          ),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(CozyRadii.button),
+          ),
         ),
       ),
       chipTheme: ChipThemeData(
-        side: BorderSide(color: borderColor),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        backgroundColor: p.card,
+        selectedColor: p.accentSoft.withValues(alpha: isDark ? 0.42 : 0.65),
+        side: BorderSide(color: p.border, width: 1.4),
+        labelStyle: TextStyle(
+          fontFamily: fontFamily,
+          fontWeight: FontWeight.w700,
+          color: p.ink,
+        ),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(CozyRadii.pill),
+        ),
       ),
-      dividerTheme: DividerThemeData(color: borderColor, space: 1),
-      appBarTheme: AppBarTheme(
-        backgroundColor: scheme.surface,
+      dialogTheme: DialogThemeData(
+        backgroundColor: p.card,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(CozyRadii.bento),
+          side: BorderSide(color: p.border, width: 1.5),
+        ),
+      ),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: p.card,
         surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        centerTitle: false,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(CozyRadii.bento),
+          ),
+        ),
       ),
+      dividerTheme: DividerThemeData(color: p.border, space: 1, thickness: 1.2),
       navigationRailTheme: NavigationRailThemeData(
-        backgroundColor: isDark ? const Color(0xFF111827) : Colors.white,
-        indicatorColor: scheme.primaryContainer,
+        backgroundColor: p.nav,
+        indicatorColor: p.accentSoft,
+        selectedIconTheme: IconThemeData(color: p.ink),
+        unselectedIconTheme: IconThemeData(
+          color: p.navOn.withValues(alpha: 0.78),
+        ),
+        selectedLabelTextStyle: TextStyle(
+          fontFamily: fontFamily,
+          fontWeight: FontWeight.w800,
+          color: p.navOn,
+        ),
+        unselectedLabelTextStyle: TextStyle(
+          fontFamily: fontFamily,
+          fontWeight: FontWeight.w600,
+          color: p.navOn.withValues(alpha: 0.78),
+        ),
       ),
       navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: isDark ? const Color(0xFF111827) : Colors.white,
-        indicatorColor: scheme.primaryContainer,
+        backgroundColor: p.nav,
+        indicatorColor: p.accentSoft,
+        height: 68,
+        labelTextStyle: WidgetStateProperty.resolveWith((states) {
+          final selected = states.contains(WidgetState.selected);
+          return TextStyle(
+            fontFamily: fontFamily,
+            fontSize: 11.5,
+            fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+            color: selected ? p.navOn : p.navOn.withValues(alpha: 0.78),
+          );
+        }),
+        iconTheme: WidgetStateProperty.resolveWith((states) {
+          final selected = states.contains(WidgetState.selected);
+          return IconThemeData(
+            color: selected ? p.ink : p.navOn.withValues(alpha: 0.85),
+          );
+        }),
+      ),
+      snackBarTheme: SnackBarThemeData(
+        backgroundColor: p.ink,
+        contentTextStyle: TextStyle(
+          fontFamily: fontFamily,
+          color: p.paper,
+          fontWeight: FontWeight.w700,
+        ),
+        actionTextColor: p.accentSoft,
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(CozyRadii.button),
+        ),
       ),
     );
   }

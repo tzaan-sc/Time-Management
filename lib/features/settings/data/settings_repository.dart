@@ -5,10 +5,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_constants.dart';
 import '../../../core/database/app_database.dart';
+import '../../../core/theme/cozy_palette.dart';
 
 class AppPreferences {
   const AppPreferences({
     this.themeMode = ThemeMode.system,
+    this.paletteId = CozyPaletteId.matcha,
     this.pomodoroFocusSec = AppConstants.defaultPomodoroFocusSec,
     this.shortBreakSec = AppConstants.defaultShortBreakSec,
     this.longBreakSec = AppConstants.defaultLongBreakSec,
@@ -18,6 +20,7 @@ class AppPreferences {
   });
 
   final ThemeMode themeMode;
+  final CozyPaletteId paletteId;
   final int pomodoroFocusSec;
   final int shortBreakSec;
   final int longBreakSec;
@@ -44,6 +47,7 @@ class SettingsRepository {
     final map = {for (final row in rows) row.key: row.valueJson};
     return AppPreferences(
       themeMode: _parseThemeMode(map[SettingKeys.themeMode]),
+      paletteId: _parsePalette(map[SettingKeys.paletteId]),
       pomodoroFocusSec: _parseInt(
         map[SettingKeys.pomodoroFocusSec],
         AppConstants.defaultPomodoroFocusSec,
@@ -77,6 +81,12 @@ class SettingsRepository {
     scope: SettingScopes.device,
   );
 
+  Future<void> setPalette(CozyPaletteId palette) => _db.putSettingJson(
+    SettingKeys.paletteId,
+    jsonEncode(palette.id),
+    scope: SettingScopes.device,
+  );
+
   Future<void> setIntSetting(
     String key,
     int value, {
@@ -94,6 +104,15 @@ class SettingsRepository {
     } catch (_) {
       return ThemeMode.system;
     }
+  }
+
+  static CozyPaletteId _parsePalette(String? raw) {
+    if (raw == null) return CozyPaletteId.matcha;
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is String) return CozyPaletteId.fromId(decoded);
+    } catch (_) {}
+    return CozyPaletteId.matcha;
   }
 
   static int _parseInt(String? raw, int fallback) {
@@ -116,4 +135,9 @@ final appPreferencesProvider = StreamProvider<AppPreferences>((ref) {
 
 final themeModeProvider = Provider<ThemeMode>((ref) {
   return ref.watch(appPreferencesProvider).value?.themeMode ?? ThemeMode.system;
+});
+
+final paletteIdProvider = Provider<CozyPaletteId>((ref) {
+  return ref.watch(appPreferencesProvider).value?.paletteId ??
+      CozyPaletteId.matcha;
 });

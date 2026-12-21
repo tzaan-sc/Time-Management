@@ -17,6 +17,7 @@ abstract final class AppConstants {
 
 abstract final class SettingKeys {
   static const String themeMode = 'theme_mode';
+  static const String paletteId = 'palette_id';
   static const String pomodoroFocusSec = 'pomodoro_focus_sec';
   static const String shortBreakSec = 'short_break_sec';
   static const String longBreakSec = 'long_break_sec';
@@ -33,10 +34,10 @@ abstract final class LocalStateKeys {
 }
 
 enum TaskPriority {
-  none('none', 'None', 0),
-  low('low', 'Low', 1),
-  medium('medium', 'Medium', 2),
-  high('high', 'High', 3);
+  none('none', 'Bình thường', 0),
+  low('low', 'Thấp', 1),
+  medium('medium', 'Vừa', 2),
+  high('high', 'Cao', 3);
 
   const TaskPriority(this.value, this.label, this.rank);
   final String value;
@@ -52,18 +53,18 @@ enum TaskPriority {
 
   Color color(ColorScheme scheme) => switch (this) {
     TaskPriority.none => scheme.outline,
-    TaskPriority.low => const Color(0xFF3B82F6),
-    TaskPriority.medium => const Color(0xFFF59E0B),
-    TaskPriority.high => const Color(0xFFEF4444),
+    TaskPriority.low => const Color(0xFF5A96C8),
+    TaskPriority.medium => const Color(0xFFEFA53A),
+    TaskPriority.high => const Color(0xFFD9534F),
   };
 }
 
 enum TaskStatus {
-  inbox('inbox', 'Inbox'),
-  todo('todo', 'To do'),
-  inProgress('in_progress', 'In progress'),
-  completed('completed', 'Completed'),
-  cancelled('cancelled', 'Cancelled');
+  inbox('inbox', 'Hộp đến'),
+  todo('todo', 'Cần làm'),
+  inProgress('in_progress', 'Đang làm'),
+  completed('completed', 'Đã xong'),
+  cancelled('cancelled', 'Đã hủy');
 
   const TaskStatus(this.value, this.label);
   final String value;
@@ -81,10 +82,10 @@ enum TaskStatus {
 }
 
 enum TimeEntryType {
-  stopwatch('stopwatch', 'Focus'),
+  stopwatch('stopwatch', 'Tự do'),
   pomodoro('pomodoro', 'Pomodoro'),
-  shortBreak('short_break', 'Short break'),
-  longBreak('long_break', 'Long break');
+  shortBreak('short_break', 'Nghỉ ngắn'),
+  longBreak('long_break', 'Nghỉ dài');
 
   const TimeEntryType(this.value, this.label);
   final String value;
