@@ -1,1134 +1,426 @@
 ╔══════════════════════════════════════════════════════════════════════════════╗
-║                  PERSONAL TIME OS - DEVELOPMENT ROADMAP                       ║
+║              PERSONAL TIME OS - DEVELOPMENT ROADMAP (v2.0)                   ║
 ╚══════════════════════════════════════════════════════════════════════════════╝
+Cập nhật: 2026-12-21
+Chiến lược: Vertical Slices • Local-First • Sync-Ready từ Ngày 1
+Thứ tự nền tảng: Desktop MVP (Dogfood) → Smart Time OS → Sync Backend → Mobile → Intelligence
 
 ═════════════════════════════════════════════════════════════════════════════════
-🎯 TỔNG QUAN CHIẾN LƯỢC PHÁT TRIỂN
+🎯 NGUYÊN TẮC CỐT LÕI & BÀI HỌC RÚT RA
 ═════════════════════════════════════════════════════════════════════════════════
 
-Nguyên tắc cốt lõi:
-- Giai đoạn 1: Desktop MVP KHÔNG có Java backend (SQLite local only)
-- Giai đoạn 2: Mobile từ codebase hiện tại (không thay đổi kiến trúc)
-- Giai đoạn 3: Cloud + Java Backend (Spring Boot + PostgreSQL)
+1. Vertical Slice thay vì Layer-first:
+   - Làm xong từng tính năng đầu-cuối (DB → Repo → State → UI → Test) để thấy app chạy ngay từ tuần 1.
+   - KHÔNG viết toàn bộ models/entities/30 UseCases rồi mới dựng UI (dễ bỏ dở giữa chừng).
 
-Kiến trúc mở rộng:
-Giai đoạn 1-2:
-  Flutter UI → State Management → Repository → Data Source → SQLite
+2. Feature-first Architecture (thực dụng, ít boilerplate):
+   - Nhóm code theo module (`lib/features/tasks`, `timer`, `calendar`, `habits`, `goals`, `review`, `analytics`, `settings`).
+   - Không nhân đôi 3 lớp (Drift Row + Model + Entity) nếu chưa cần. Tách DTO riêng khi thêm Sync ở Giai đoạn 3.
+   - Chỉ tạo UseCase/Service khi có logic điều phối thật (vd: `StartFocusSession`, `CompleteTaskAndUpdateGoal`, `ComputeStreak`).
 
-Giai đoạn 3:
-  Flutter UI → State Management → Repository → Local Data Source (SQLite)
-                                      → Remote Data Source (Spring Boot API)
-                                      → PostgreSQL
+3. Local-First & Sync-Ready từ Ngày 1 (tránh viết lại toàn bộ khi lên Cloud):
+   - Dùng **UUIDv7** (TEXT trong SQLite, UUID trong PostgreSQL) — CẤM dùng Int auto-increment.
+   - Lưu mọi timestamp theo **UTC** (epoch ms / ISO-8601 UTC); riêng check-in Habit và Daily Review lưu thêm `localDateKey` (`YYYY-MM-DD`) để không gãy streak khi đổi múi giờ/DST.
+   - Mọi bảng đồng bộ đều có: `id`, `userId` (nullable khi chưa đăng nhập), `createdAt`, `updatedAt`, `deletedAt` (soft delete/tombstone), `syncStatus` (`pending` | `synced` | `conflict`).
+   - Tách bạch 3 khái niệm thời gian (học từ Sunsama/Akiflow/TickTick):
+     • `dueDate` = hạn chót (deadline)
+     • `scheduledStart` / `scheduledEnd` = block thời gian dự định làm trên lịch (time-blocking)
+     • `TimeEntry` = thời gian thực tế đã làm (lưu theo **giây**, không phải phút)
 
-═════════════════════════════════════════════════════════════════════════════════
-📱 GIAI ĐOẠN 1: DESKTOP MVP (Windows/macOS)
-═════════════════════════════════════════════════════════════════════════════════
+4. Thứ tự Sync trước Mobile:
+   - Đưa Cloud Backend (hoặc lựa chọn sync nhẹ) lên TRƯỚC Mobile để khi app điện thoại ra mắt, dữ liệu đồng bộ được ngay.
 
-🔴 QUAN TRỌNG: Giai đoạn này KHÔNG sử dụng Java, Spring Boot, PostgreSQL, Supabase
-Chỉ sử dụng: Flutter + Dart + Riverpod + Drift + SQLite
-
-═════════════════════════════════════════════════════════════════════════════════
-PHẦN 1: CẤU HÌNH MÔI TRƯỜNG (Environment Setup)
-═════════════════════════════════════════════════════════════════════════════════
-
-[ ] Bước 1.1: Cài đặt Flutter SDK
-  - Download Flutter SDK từ https://flutter.dev/docs/get-started/install/windows
-  - Extract vào thư mục (ví dụ: C:\flutter)
-  - Thêm Flutter vào PATH: C:\flutter\bin
-  - Chạy lệnh kiểm tra: flutter doctor
-  - Đảm bảo Flutter doctor không có lỗi
-
-[ ] Bước 1.2: Cài đặt Dart SDK
-  - Dart SDK đi kèm với Flutter (không cần cài riêng)
-  - Kiểm tra: dart --version
-
-[ ] Bước 1.3: Cài đặt Visual Studio (cho Windows desktop)
-  - Cài Visual Studio Community 2022
-  - Chọn workload: "Desktop development with C++"
-  - Đảm bảo có MSVC compiler để build Windows
-
-[ ] Bước 1.4: Cài đặt Android Studio (tùy chọn, cho sau này)
-  - Download từ https://developer.android.com/studio
-  - Cài đặt Android SDK
-  - Cài đặt Android Virtual Device (AVD)
-
-[ ] Bước 1.5: Cài đặt IDE
-  - Option A: VS Code + Flutter extension
-  - Option B: Android Studio + Flutter plugin
-  - Option C: IntelliJ IDEA + Flutter plugin
-
-[ ] Bước 1.6: Kiểm tra môi trường
-  - Chạy: flutter doctor -v
-  - Đảm bảo tất cả checkmarks xanh
-  - Fix các warning nếu có
+5. Chống bệnh "All-in-one Phình To" (bài học từ Motion / Amazing Marvin):
+   - KHÔNG làm sớm: AI tự xếp lịch đè toàn bộ ngày, 50 công tắc tùy biến, distraction blocker cấp OS/trình duyệt, custom PDF builder, bảng `statistics_cache`.
+   - Ship MVP gọn, tự dùng thật 1–2 tuần rồi mới sang Giai đoạn 2.
 
 ═════════════════════════════════════════════════════════════════════════════════
-PHẦN 2: KHỞI TẠO PROJECT (Project Initialization)
+🧰 TECH STACK CHUẨN (2026) & CẢNH BÁO KỸ THUẬT WINDOWS
 ═════════════════════════════════════════════════════════════════════════════════
 
-[ ] Bước 2.1: Tạo Flutter project
-  - Chạy: flutter create personal_time_os
-  - Chọn platform: Windows (hoặc all platforms)
-  - Vào thư mục project: cd personal_time_os
+Core (Giai đoạn 1–2):
+- Flutter stable + Dart 3 (`sealed` classes, records, pattern matching)
+- State Management: `flutter_riverpod` (^3.5.x) + tùy chọn `riverpod_annotation` / `riverpod_generator` (^4.x)
+  ⚠️ Riverpod 3: Dùng `Notifier` / `AsyncNotifier` (KHÔNG dùng `StateNotifier` — đã chuyển sang `legacy.dart`).
+  ⚠️ Riverpod 3 tự động retry provider lỗi (mặc định tối đa 10 lần) → cấu hình `retry` hợp lý cho DB/network. Dùng `ref.mounted` trước khi update state sau async.
+- Database: `drift` (^2.35.x) + `drift_flutter` (^0.3.x), devDeps: `drift_dev` + `build_runner`
+  ⚠️ KHÔNG cài `sqlite3_flutter_libs` (đã EOL ở `0.6.0+eol` — `sqlite3` v3 tự bundle qua native build hooks).
+- Routing & Layout: `go_router` (^18.x) với `ShellRoute` (desktop `NavigationRail`/Sidebar ≥ 900px, mobile `NavigationBar` < 600px ngay từ đầu).
+- ID & Model: `uuid` (^4.7.x, ưu tiên `v7()`), tùy chọn `freezed` (^3.2.x+).
+- Định dạng & Biểu đồ: `intl` (^0.20.x), `fl_chart` (^1.3.x).
+- Lịch:
+  ⚠️ `table_calendar` (^3.3.x) CHỈ là date-picker/month grid, KHÔNG hỗ trợ timeline giờ cho time-blocking.
+  → Dùng `table_calendar` cho mini-calendar + chọn `calendar_view` / `flutter_timegrid` / `timetide` (hoặc custom `Stack` timeline) cho Day/Week view.
+- Desktop Experience (Windows/macOS):
+  • `window_manager` (^0.6.x): kích thước tối thiểu, nhớ vị trí cửa sổ, close-to-tray, chế độ mini-window always-on-top.
+  • `tray_manager` (^0.9.x): biểu tượng khay hệ thống + trạng thái timer + Start/Pause/Stop.
+  • `hotkey_manager` (^0.4.x): phím tắt toàn cục Quick Capture (vd: `Ctrl+Shift+Space`).
+  • `audioplayers` (^6.8.x): âm báo hết giờ + tùy chọn tiếng ồn trắng (white noise).
+- Thông báo Windows & Đóng gói:
+  • `flutter_local_notifications` (^23.x) — ⚠️ v16 KHÔNG hỗ trợ Windows!
+  ⚠️ Hạn chế Windows:
+    1. `periodicallyShow` ném `UnsupportedError` trên Windows → luôn schedule thông báo 1 lần và reschedule khi mở app / timer in-app chạy ngầm trong tray.
+    2. `cancel()` & `getActiveNotifications()` yêu cầu **MSIX Package Identity** → đóng gói bằng `msix` (^3.18.x) (sideload được, không bắt buộc lên Microsoft Store). Nếu bắt buộc dùng `.exe` rời, cân nhắc `local_notifier` + tạo Start Menu shortcut có AUMID (nhưng vẫn hạn chế hơn MSIX).
+- Backend & Sync (Giai đoạn 3 — nếu giữ kiến trúc Java):
+  • Java 21 LTS hoặc Java 25 LTS + **Spring Boot 4.x** (Spring Framework 7) + PostgreSQL + **Flyway** + Docker Compose + Testcontainers.
+  • Client HTTP & Bảo mật: `dio` (^5.9.x+) + `flutter_secure_storage` (^10.x) (TUYỆT ĐỐI không lưu JWT trong SQLite hoặc SharedPreferences).
 
-[ ] Bước 2.2: Cấu hình pubspec.yaml
-  - Thêm dependencies:
-    - flutter_riverpod: ^2.4.9 (State management)
-    - drift: ^2.14.0 (Database)
-    - sqlite3_flutter_libs: ^3.0.0 (SQLite for Flutter)
-    - path_provider: ^2.1.1 (File paths)
-    - path: ^1.8.3 (Path manipulation)
-    - intl: ^0.18.1 (Date/time formatting)
-    - flutter_local_notifications: ^16.3.0 (Local notifications)
-    - table_calendar: ^3.0.9 (Calendar widget)
-    - fl_chart: ^0.66.0 (Charts)
-    - equatable: ^2.0.5 (Value equality)
+💡 Mẹo: Khi khởi tạo, ưu tiên `flutter pub add <package>` để Dart solver lấy bản mới nhất tương thích Flutter SDK đang cài.
 
-[ ] Bước 2.3: Chạy flutter pub get
-  - Chạy: flutter pub get
-  - Đảm bảo không có lỗi
+Kiến trúc tổng thể:
+Giai đoạn 1–2 (Offline-first hoàn toàn):
+  Flutter UI (Feature-first) → Riverpod (Notifier/AsyncNotifier) → Repository → Drift (SQLite)
 
-[ ] Bước 2.4: Test run cơ bản
-  - Chạy: flutter run -d windows
-  - Đảm bảo app default chạy được
-  - Tắt app (Ctrl+C)
+Giai đoạn 3–4 (Local-first + Cloud Sync):
+  Flutter UI → Riverpod → Repository → Local DB (Drift/SQLite — Single Source of Truth)
+                              ↕
+                        SyncEngine (Outbox / Delta Push-Pull)
+                              ↕
+                        Dio Client ↔ Spring Boot 4 API ↔ PostgreSQL (Flyway)
 
 ═════════════════════════════════════════════════════════════════════════════════
-PHẦN 3: THIẾT KẾ KIẾN TRÚC (Architecture Design)
+🧭 GIAI ĐOẠN 0: ĐẶC TẢ, KIỂM CHỨNG KỸ THUẬT & KHỞI TẠO (Ước tính: 3–5 ngày)
 ═════════════════════════════════════════════════════════════════════════════════
 
-[ ] Bước 3.1: Tạo cấu trúc thư mục
+Mục tiêu: Chốt phạm vi MVP gọn, khóa hợp đồng dữ liệu và kiểm chứng sớm các rủi ro Windows.
+
+[ ] Bước 0.1: Chốt phạm vi & nguyên mẫu màn hình (Wireframe nhẹ)
+  - Chốt 5 màn hình MVP: Inbox/Tasks, Today Timeline (Time-blocking), Focus Timer, Daily Summary, Settings.
+  - Phác thảo luồng cốt lõi hàng ngày (Quick Capture → Đưa vào Today → Bấm Timer → Hoàn thành → Xem tóm tắt).
+  - Chốt ngôn ngữ UI (Tiếng Việt / Tiếng Anh / song ngữ ARB) — quyết định sớm để khỏi sửa hàng trăm chuỗi sau này.
+  - Chốt định vị dữ liệu: chọn giữ hướng `Spring Boot + PostgreSQL` ở Giai đoạn 3 (hoặc phương án nhẹ hơn như WebDAV/LAN/Supabase nếu ưu tiên tốc độ ra sản phẩm).
+
+[ ] Bước 0.2: Kiểm tra môi trường dev
+  - Cài Flutter SDK, chạy `flutter doctor -v` (Windows: Visual Studio 2022 + workload "Desktop development with C++").
+  - Cài IDE (VS Code / Android Studio / IntelliJ) + extension Flutter/Dart.
+  - Bật Git branch workflow cơ bản (`main`, nhánh feature ngắn) + `.gitignore` chuẩn Flutter (loại trừ build, secret).
+
+[ ] Bước 0.3: Khởi tạo project & dependencies cốt lõi
+  - Tạo project: `flutter create --platforms=windows,macos personal_time_os` (thêm android/ios sau hoặc enable sẵn).
+  - Cài deps lõi bằng `flutter pub add`: `flutter_riverpod`, `go_router`, `drift`, `drift_flutter`, `uuid`, `intl`, `path_provider`, `path`.
+  - Cài devDeps: `flutter pub add -d drift_dev build_runner`.
+  - Chạy `flutter run -d windows` xác nhận chạy sạch.
+
+[ ] Bước 0.4: Thiết kế cấu trúc thư mục Feature-first
   lib/
   ├── core/
-  │   ├── constants/
-  │   │   └── app_constants.dart
-  │   ├── theme/
-  │   │   └── app_theme.dart
-  │   └── utils/
-  │       └── date_utils.dart
-  ├── data/
-  │   ├── datasources/
-  │   │   └── local/
-  │   │       └── app_database.dart
-  │   ├── models/
-  │   │   ├── task_model.dart
-  │   │   ├── category_model.dart
-  │   │   ├── time_entry_model.dart
-  │   │   ├── habit_model.dart
-  │   │   └── goal_model.dart
-  │   └── repositories/
-  │       ├── task_repository.dart
-  │       ├── category_repository.dart
-  │       ├── time_entry_repository.dart
-  │       ├── habit_repository.dart
-  │       └── goal_repository.dart
-  ├── domain/
-  │   ├── entities/
-  │   │   ├── task.dart
-  │   │   ├── category.dart
-  │   │   ├── time_entry.dart
-  │   │   ├── habit.dart
-  │   │   └── goal.dart
-  │   └── usecases/
-  │       ├── add_task.dart
-  │       ├── get_tasks.dart
-  │       ├── update_task.dart
-  │       ├── delete_task.dart
-  │       └── ...
-  ├── presentation/
-  │   ├── providers/
-  │   │   ├── task_provider.dart
-  │   │   ├── category_provider.dart
-  │   │   ├── time_entry_provider.dart
-  │   │   ├── habit_provider.dart
-  │   │   └── goal_provider.dart
-  │   ├── pages/
-  │   │   ├── dashboard/
-  │   │   │   └── dashboard_page.dart
-  │   │   ├── tasks/
-  │   │   │   └── tasks_page.dart
-  │   │   ├── calendar/
-  │   │   │   └── calendar_page.dart
-  │   │   ├── timer/
-  │   │   │   └── timer_page.dart
-  │   │   ├── habits/
-  │   │   │   └── habits_page.dart
-  │   │   └── statistics/
-  │   │       └── statistics_page.dart
-  │   ├── widgets/
-  │   │   ├── common/
-  │   │   │   ├── custom_button.dart
-  │   │   │   ├── custom_card.dart
-  │   │   │   └── custom_text_field.dart
-  │   │   ├── task/
-  │   │   │   └── task_card.dart
-  │   │   └── timer/
-  │   │       └── timer_display.dart
-  │   └── app.dart
+  │   ├── constants/        # app constants, enums (Priority, TaskStatus, EntryType)
+  │   ├── database/         # app_database.dart, tables/, migrations/, seed_data.dart
+  │   ├── errors/           # AppFailure, logging (rotating log file)
+  │   ├── routing/          # app_router.dart (go_router ShellRoute)
+  │   ├── services/         # notification, tray, window, hotkey, audio, backup
+  │   ├── theme/            # Material 3 light/dark theme, color tokens, typography
+  │   └── utils/            # date_utils (UTC ↔ local, localDateKey), duration_formatter
+  ├── features/
+  │   ├── tasks/            # data/ domain/ presentation/ (Inbox, List, Form, Quick Capture)
+  │   ├── calendar/         # Day/Week time-blocking timeline + mini calendar
+  │   ├── timer/            # Focus timer, Pomodoro, tray/mini mode, session recovery
+  │   ├── dashboard/        # Today command view + tóm tắt ngày
+  │   ├── settings/         # Theme, timer presets, backup/export, hotkey, diagnostics
+  │   ├── habits/           # (Thêm ở Giai đoạn 2)
+  │   ├── goals/            # (Thêm ở Giai đoạn 2)
+  │   ├── review/           # (Thêm ở Giai đoạn 2: Daily Plan & Shutdown)
+  │   ├── analytics/        # (Thêm ở Giai đoạn 2: Charts nâng cao & peak hours)
+  │   ├── sync/             # (Thêm ở Giai đoạn 3: Outbox, SyncEngine, Conflict log)
+  │   └── auth/             # (Thêm ở Giai đoạn 3: Login, Token storage, Guest→Account)
+  ├── shared/widgets/       # Reusable UI (empty state, confirm undo snackbar, priority chip...)
+  ├── app.dart
   └── main.dart
 
-[ ] Bước 3.2: Tạo app_constants.dart
-  - Định nghĩa các constant (app name, version, etc.)
-  - Định nghĩa category types
-  - Định nghĩa priority levels
-
-[ ] Bước 3.3: Tạo app_theme.dart
-  - Định nghĩa light theme
-  - Định nghĩa dark theme
-  - Định nghĩa color palette
-  - Định nghĩa text styles
-
-[ ] Bước 3.4: Tạo date_utils.dart
-  - Helper functions cho date/time
-  - Format dates
-  - Calculate durations
-
-═════════════════════════════════════════════════════════════════════════════════
-PHẦN 4: DATABASE LAYER (Drift + SQLite)
-═════════════════════════════════════════════════════════════════════════════════
-
-[ ] Bước 4.1: Tạo app_database.dart
-  - Định nghĩa Database class với Drift
-  - Setup SQLite connection
-  - Define schema version
-
-[ ] Bước 4.2: Tạo table Categories
-  - id (Int, primary key)
-  - name (Text)
-  - color (Text) - hex color
-  - icon (Text) - icon name
-  - createdAt (DateTime)
-  - updatedAt (DateTime)
-
-[ ] Bước 4.3: Tạo table Tasks
-  - id (Int, primary key)
-  - title (Text)
-  - description (Text, nullable)
-  - categoryId (Int, foreign key)
-  - priority (Text) - low, medium, high
-  - status (Text) - pending, in_progress, completed
-  - estimatedDuration (Int, nullable) - minutes
-  - dueDate (DateTime, nullable)
-  - createdAt (DateTime)
-  - updatedAt (DateTime)
-  - completedAt (DateTime, nullable)
-
-[ ] Bước 4.4: Tạo table TimeEntries
-  - id (Int, primary key)
-  - taskId (Int, foreign key)
-  - startTime (DateTime)
-  - endTime (DateTime, nullable)
-  - duration (Int, nullable) - minutes
-  - isManual (Bool) - manual or automatic
-  - notes (Text, nullable)
-  - createdAt (DateTime)
-  - updatedAt (DateTime)
-
-[ ] Bước 4.5: Tạo table Habits
-  - id (Int, primary key)
-  - name (Text)
-  - description (Text, nullable)
-  - frequency (Text) - daily, weekly
-  - targetCount (Int) - times per period
-  - color (Text)
-  - icon (Text)
-  - createdAt (DateTime)
-  - updatedAt (DateTime)
-
-[ ] Bước 4.6: Tạo table HabitEntries
-  - id (Int, primary key)
-  - habitId (Int, foreign key)
-  - date (DateTime)
-  - completedAt (DateTime, nullable)
-  - notes (Text, nullable)
-  - createdAt (DateTime)
-  - updatedAt (DateTime)
-
-[ ] Bước 4.7: Tạo table Goals
-  - id (Int, primary key)
-  - title (Text)
-  - description (Text, nullable)
-  - targetValue (Int)
-  - currentValue (Int)
-  - unit (Text) - hours, tasks, etc.
-  - deadline (DateTime, nullable)
-  - status (Text) - active, completed, cancelled
-  - createdAt (DateTime)
-  - updatedAt (DateTime)
-  - completedAt (DateTime, nullable)
-
-[ ] Bước 4.8: Tạo table Settings
-  - id (Int, primary key)
-  - key (Text)
-  - value (Text)
-  - updatedAt (DateTime)
-
-[ ] Bước 4.9: Tạo database migrations
-  - Định nghĩa migration steps
-  - Test migration
-  - Handle schema changes
-
-[ ] Bước 4.10: Test database
-  - Tạo test file cho database
-  - Test CRUD operations
-  - Test relationships
-  - Test migrations
-
-═════════════════════════════════════════════════════════════════════════════════
-PHẦN 5: DATA MODELS (Data Layer)
-═════════════════════════════════════════════════════════════════════════════════
-
-[ ] Bước 5.1: Tạo task_model.dart
-  - Convert database table to Dart model
-  - Add fromJson/toJson (cho sau này sync với API)
-  - Add toEntity/fromEntity methods
-
-[ ] Bước 5.2: Tạo category_model.dart
-  - Convert database table to Dart model
-  - Add fromJson/toJson
-  - Add toEntity/fromEntity methods
-
-[ ] Bước 5.3: Tạo time_entry_model.dart
-  - Convert database table to Dart model
-  - Add fromJson/toJson
-  - Add toEntity/fromEntity methods
-
-[ ] Bước 5.4: Tạo habit_model.dart
-  - Convert database table to Dart model
-  - Add fromJson/toJson
-  - Add toEntity/fromEntity methods
-
-[ ] Bước 5.5: Tạo goal_model.dart
-  - Convert database table to Dart model
-  - Add fromJson/toJson
-  - Add toEntity/fromEntity methods
-
-═════════════════════════════════════════════════════════════════════════════════
-PHẦN 6: DOMAIN ENTITIES (Domain Layer)
-═════════════════════════════════════════════════════════════════════════════════
-
-[ ] Bước 6.1: Tạo task.dart (entity)
-  - Định nghĩa Task entity
-  - Business logic riêng
-  - Validation rules
-
-[ ] Bước 6.2: Tạo category.dart (entity)
-  - Định nghĩa Category entity
-  - Business logic riêng
-
-[ ] Bước 6.3: Tạo time_entry.dart (entity)
-  - Định nghĩa TimeEntry entity
-  - Business logic riêng
-  - Calculate duration logic
-
-[ ] Bước 6.4: Tạo habit.dart (entity)
-  - Định nghĩa Habit entity
-  - Business logic riêng
-  - Calculate streak logic
-
-[ ] Bước 6.5: Tạo goal.dart (entity)
-  - Định nghĩa Goal entity
-  - Business logic riêng
-  - Calculate progress logic
-
-═════════════════════════════════════════════════════════════════════════════════
-PHẦN 7: REPOSITORIES (Data Layer)
-═════════════════════════════════════════════════════════════════════════════════
-
-[ ] Bước 7.1: Tạo task_repository.dart
-  - Interface TaskRepository
-  - Implementation TaskRepositoryImpl
-  - Methods: getAll, getById, add, update, delete, getByCategory, getByDate
-  - Use Drift queries
-
-[ ] Bước 7.2: Tạo category_repository.dart
-  - Interface CategoryRepository
-  - Implementation CategoryRepositoryImpl
-  - Methods: getAll, getById, add, update, delete
-  - Use Drift queries
-
-[ ] Bước 7.3: Tạo time_entry_repository.dart
-  - Interface TimeEntryRepository
-  - Implementation TimeEntryRepositoryImpl
-  - Methods: getAll, getByTask, add, update, delete, getByDateRange
-  - Use Drift queries
-
-[ ] Bước 7.4: Tạo habit_repository.dart
-  - Interface HabitRepository
-  - Implementation HabitRepositoryImpl
-  - Methods: getAll, getById, add, update, delete, getHabitEntries
-  - Use Drift queries
-
-[ ] Bước 7.5: Tạo goal_repository.dart
-  - Interface GoalRepository
-  - Implementation GoalRepositoryImpl
-  - Methods: getAll, getById, add, update, delete
-  - Use Drift queries
-
-═════════════════════════════════════════════════════════════════════════════════
-PHẦN 8: USE CASES (Domain Layer)
-═════════════════════════════════════════════════════════════════════════════════
-
-[ ] Bước 8.1: Tạo usecases cho Tasks
-  - AddTaskUseCase
-  - GetTasksUseCase
-  - GetTaskByIdUseCase
-  - UpdateTaskUseCase
-  - DeleteTaskUseCase
-  - GetTasksByDateUseCase
-  - GetTasksByCategoryUseCase
-  - CompleteTaskUseCase
-
-[ ] Bước 8.2: Tạo usecases cho Categories
-  - AddCategoryUseCase
-  - GetCategoriesUseCase
-  - UpdateCategoryUseCase
-  - DeleteCategoryUseCase
-
-[ ] Bước 8.3: Tạo usecases cho TimeEntries
-  - StartTimeEntryUseCase
-  - StopTimeEntryUseCase
-  - GetTimeEntriesUseCase
-  - GetTimeEntriesByTaskUseCase
-  - GetTimeEntriesByDateRangeUseCase
-  - ManualTimeEntryUseCase
-
-[ ] Bước 8.4: Tạo usecases cho Habits
-  - AddHabitUseCase
-  - GetHabitsUseCase
-  - CheckInHabitUseCase
-  - GetHabitStreakUseCase
-  - UpdateHabitUseCase
-  - DeleteHabitUseCase
-
-[ ] Bước 8.5: Tạo usecases cho Goals
-  - AddGoalUseCase
-  - GetGoalsUseCase
-  - UpdateGoalUseCase
-  - DeleteGoalUseCase
-  - UpdateGoalProgressUseCase
-
-═════════════════════════════════════════════════════════════════════════════════
-PHẦN 9: STATE MANAGEMENT (Riverpod Providers)
-═════════════════════════════════════════════════════════════════════════════════
-
-[ ] Bước 9.1: Tạo task_provider.dart
-  - TaskNotifier (StateNotifier)
-  - TaskListProvider
-  - TaskDetailProvider
-  - Actions: add, update, delete, load, complete
-
-[ ] Bước 9.2: Tạo category_provider.dart
-  - CategoryNotifier
-  - CategoryListProvider
-  - Actions: add, update, delete, load
-
-[ ] Bước 9.3: Tạo time_entry_provider.dart
-  - TimeEntryNotifier
-  - ActiveTimeEntryProvider
-  - TimeEntryListProvider
-  - Actions: start, stop, add, update, delete, load
-
-[ ] Bước 9.4: Tạo habit_provider.dart
-  - HabitNotifier
-  - HabitListProvider
-  - HabitDetailProvider
-  - Actions: add, update, delete, checkIn, load
-
-[ ] Bước 9.5: Tạo goal_provider.dart
-  - GoalNotifier
-  - GoalListProvider
-  - Actions: add, update, delete, updateProgress, load
-
-[ ] Bước 9.6: Tạo app_providers.dart
-  - DatabaseProvider
-  - RepositoryProvider
-  - ThemeProvider
-  - SettingsProvider
-
-═════════════════════════════════════════════════════════════════════════════════
-PHẦN 10: UI WIDGETS (Presentation Layer)
-═════════════════════════════════════════════════════════════════════════════════
-
-[ ] Bước 10.1: Tạo common widgets
-  - custom_button.dart
-  - custom_card.dart
-  - custom_text_field.dart
-  - loading_indicator.dart
-  - error_message.dart
-  - empty_state.dart
-
-[ ] Bước 10.2: Tạo task widgets
-  - task_card.dart
-  - task_list.dart
-  - task_form.dart
-  - task_filter.dart
-
-[ ] Bước 10.3: Tạo timer widgets
-  - timer_display.dart
-  - timer_controls.dart
-  - pomodoro_indicator.dart
-
-[ ] Bước 10.4: Tạo calendar widgets
-  - calendar_view.dart
-  - day_view.dart
-  - week_view.dart
-
-[ ] Bước 10.5: Tạo habit widgets
-  - habit_card.dart
-  - habit_streak_display.dart
-  - habit_check_in_button.dart
-
-[ ] Bước 10.6: Tạo statistics widgets
-  - time_chart.dart
-  - category_bar_chart.dart
-  - completion_rate_card.dart
-
-═════════════════════════════════════════════════════════════════════════════════
-PHẦN 11: PAGES (Presentation Layer)
-═════════════════════════════════════════════════════════════════════════════════
-
-[ ] Bước 11.1: Tạo dashboard_page.dart
-  - Hiển thị summary hôm nay
-  - Tasks pending
-  - Time tracked
-  - Habits today
-  - Quick actions
-
-[ ] Bước 11.2: Tạo tasks_page.dart
-  - List tất cả tasks
-  - Filter by category, status, priority
-  - Sort by date, priority
-  - Add/Edit/Delete task dialog
-  - Task detail view
-
-[ ] Bước 11.3: Tạo calendar_page.dart
-  - Calendar view (day/week/month)
-  - Tasks hiển thị trên calendar
-  - Navigate giữa các ngày
-  - Add task vào ngày cụ thể
-
-[ ] Bước 11.4: Tạo timer_page.dart
-  - Focus timer display
-  - Select task to track
-  - Start/Pause/Stop controls
-  - Pomodoro mode
-  - Session history
-
-[ ] Bước 11.5: Tạo habits_page.dart
-  - List tất cả habits
-  - Habit cards với streak
-  - Check-in button
-  - Habit statistics
-  - Add/Edit/Delete habit dialog
-
-[ ] Bước 11.6: Tạo statistics_page.dart
-  - Daily statistics
-  - Weekly statistics
-  - Monthly statistics
-  - Charts (bar, pie)
-  - Time by category
-  - Completion rate
-
-[ ] Bước 11.7: Tạo settings_page.dart
-  - Theme toggle
-  - Notification settings
-  - Timer default duration
-  - Data backup/export
-  - Clear data option
-
-═════════════════════════════════════════════════════════════════════════════════
-PHẦN 12: NAVIGATION & APP STRUCTURE
-═════════════════════════════════════════════════════════════════════════════════
-
-[ ] Bước 12.1: Tạo app.dart
-  - Setup ProviderScope
-  - Setup theme
-  - Setup navigation
-  - Setup main layout
-
-[ ] Bước 12.2: Tạo navigation structure
-  - Sidebar navigation (desktop)
-  - Bottom navigation (mobile sau này)
-  - Route definitions
-  - Page transitions
-
-[ ] Bước 12.3: Tạo main.dart
-  - Initialize app
-  - Setup database
-  - Run app
-
-[ ] Bước 12.4: Test navigation
-  - Test tất cả routes
-  - Test back navigation
-  - Test state persistence
-
-═════════════════════════════════════════════════════════════════════════════════
-PHẦN 13: LOCAL NOTIFICATIONS
-═════════════════════════════════════════════════════════════════════════════════
-
-[ ] Bước 13.1: Setup flutter_local_notifications
-  - Initialize notification plugin
-  - Request permissions
-  - Configure notification channels
-
-[ ] Bước 13.2: Tạo notification service
-  - Schedule task reminder
-  - Schedule habit reminder
-  - Timer completion notification
-  - Break reminder notification
-
-[ ] Bước 13.3: Integrate with UI
-  - Add reminder to task form
-  - Add reminder to habit
-  - Timer notification
-  - Test notifications
-
-═════════════════════════════════════════════════════════════════════════════════
-PHẦN 14: TESTING
-═════════════════════════════════════════════════════════════════════════════════
-
-[ ] Bước 14.1: Unit tests
-  - Test entities
-  - Test use cases
-  - Test repositories (mock database)
-  - Test providers
-
-[ ] Bước 14.2: Widget tests
-  - Test widgets
-  - Test user interactions
-  - Test state changes
-
-[ ] Bước 14.3: Integration tests
-  - Test full flows
-  - Test database operations
-  - Test navigation
-
-═════════════════════════════════════════════════════════════════════════════════
-PHẦN 15: BUILD & PACKAGE (Windows)
-═════════════════════════════════════════════════════════════════════════════════
-
-[ ] Bước 15.1: Build Windows executable
-  - Chạy: flutter build windows --release
-  - Kiểm tra output folder: build/windows/x64/runner/Release/
-
-[ ] Bước 15.2: Test executable
-  - Chạy file .exe từ Release folder
-  - Test tất cả tính năng
-  - Test offline mode
-
-[ ] Bước 15.3: Tạo installer (tùy chọn)
-  - Sử dụng NSIS hoặc Inno Setup
-  - Tạo setup wizard
-  - Test installer
-
-[ ] Bước 15.4: Build macOS (nếu có Mac)
-  - Chạy: flutter build macos --release
-  - Tạo .dmg hoặc .app bundle
-  - Code signing (tùy chọn)
-
-═════════════════════════════════════════════════════════════════════════════════
-PHẦN 16: FINAL TESTING & DEPLOYMENT
-═════════════════════════════════════════════════════════════════════════════════
-
-[ ] Bước 16.1: User acceptance testing
-  - Test toàn bộ flow
-  - Test edge cases
-  - Test error handling
-  - Test data persistence
-
-[ ] Bước 16.2: Performance testing
-  - Test với nhiều tasks
-  - Test với nhiều time entries
-  - Test database performance
-  - Optimize nếu cần
-
-[ ] Bước 16.3: Bug fixes
-  - Fix bugs tìm được
-  - Re-test sau fixes
-  - Regression testing
-
-[ ] Bước 16.4: Prepare for distribution
-  - Tạo README.md
-  - Tạo user guide
-  - Tạo changelog
-  - Package executable
-
-[ ] Bước 16.5: Distribution
-  - Upload executable (GitHub Releases, Google Drive, etc.)
-  - Share với người dùng
-  - Collect feedback
-
-═════════════════════════════════════════════════════════════════════════════════
-✅ GIAI ĐOẠN 1 HOÀN THÀNH
-═════════════════════════════════════════════════════════════════════════════════
-
-Kết quả Giai đoạn 1:
-- ✅ Desktop app chạy được trên Windows/macOS
-- ✅ Có thể đóng gói thành .exe/.app
-- ✅ Offline-first với SQLite local
-- ✅ Không có Java backend
-- ✅ Kiến trúc sẵn sàng mở rộng cho mobile và cloud
-
-═════════════════════════════════════════════════════════════════════════════════
-📱 GIAI ĐOẠN 2: MOBILE (Android/iOS)
-═════════════════════════════════════════════════════════════════════════════════
-
-🔴 QUAN TRỌNG: KHÔNG thay đổi kiến trúc cốt lõi
-Chỉ thêm: Mobile-specific features, UI optimization, Mobile build
-
-═════════════════════════════════════════════════════════════════════════════════
-PHẦN 17: MOBILE CONFIGURATION
-═════════════════════════════════════════════════════════════════════════════════
-
-[ ] Bước 17.1: Enable Android platform
-  - Chạy: flutter config --enable-android
-  - Test: flutter run -d android (emulator or device)
-
-[ ] Bước 17.2: Enable iOS platform (Mac only)
-  - Chạy: flutter config --enable-ios
-  - Test: flutter run -d ios (simulator or device)
-
-[ ] Bước 17.3: Cấu hình Android
-  - Setup android/app/build.gradle
-  - Cấu hình app name, package name
-  - Cấu hình permissions (notifications, etc.)
-  - Setup app icons
-
-[ ] Bước 17.4: Cấu hình iOS (Mac only)
-  - Setup ios/Runner/Info.plist
-  - Cấu hình app name, bundle identifier
-  - Cấu hình permissions
-  - Setup app icons
-
-═════════════════════════════════════════════════════════════════════════════════
-PHẦN 18: MOBILE UI OPTIMIZATION
-═════════════════════════════════════════════════════════════════════════════════
-
-[ ] Bước 18.1: Responsive design
-  - Adapt layout cho mobile screens
-  - Touch-friendly controls
-  - Gesture support (swipe, pinch)
-
-[ ] Bước 18.2: Mobile navigation
-  - Thay sidebar bằng bottom navigation
-  - Drawer navigation
-  - Back button handling
-
-[ ] Bước 18.3: Mobile-specific widgets
-  - Mobile-optimized dashboard
-  - Quick actions FAB
-  - Swipe actions for list items
-
-[ ] Bước 18.4: Platform-specific features
-  - Android: Material Design 3
-  - iOS: Cupertino design
-  - Platform-adaptive widgets
-
-═════════════════════════════════════════════════════════════════════════════════
-PHẦN 19: MOBILE-SPECIFIC FEATURES
-═════════════════════════════════════════════════════════════════════════════════
-
-[ ] Bước 19.1: Push notifications
-  - Setup Firebase Cloud Messaging (FCM)
-  - Handle push notifications
-  - Notification categories
-
-[ ] Bước 19.2: Background time tracking
-  - Setup background fetch
-  - Work Manager integration
-  - Background timer
-
-[ ] Bước 19.3: Widgets
-  - Android: Home screen widgets
-  - iOS: Home screen widgets
-  - Quick actions from widget
-
-[ ] Bước 19.4: On-the-go task entry
-  - Quick add from notification
-  - Voice input (optional)
-  - Quick templates
-
-═════════════════════════════════════════════════════════════════════════════════
-PHẦN 20: MOBILE BUILD & DEPLOYMENT
-═════════════════════════════════════════════════════════════════════════════════
-
-[ ] Bước 20.1: Build Android APK
-  - Chạy: flutter build apk --release
-  - Test APK trên device
-
-[ ] Bước 20.2: Build Android App Bundle (Play Store)
-  - Chạy: flutter build appbundle --release
-  - Sign app bundle
-  - Upload to Google Play Console
-
-[ ] Bước 20.3: Build iOS (Mac only)
-  - Chạy: flutter build ios --release
-  - Archive trong Xcode
-  - Upload to App Store Connect
-
-[ ] Bước 20.4: Test on real devices
-  - Test trên Android phones/tablets
-  - Test trên iOS phones/tablets
-  - Test offline mode
-
-═════════════════════════════════════════════════════════════════════════════════
-✅ GIAI ĐOẠN 2 HOÀN THÀNH
-═════════════════════════════════════════════════════════════════════════════════
-
-Kết quả Giai đoạn 2:
-- ✅ Android app available trên Google Play
-- ✅ iOS app available trên App Store
-- ✅ Cùng codebase với desktop
-- ✅ Không thay đổi kiến trúc cốt lõi
-
-═════════════════════════════════════════════════════════════════════════════════
-☁️ GIAI ĐOẠN 3: CLOUD + JAVA BACKEND
-═════════════════════════════════════════════════════════════════════════════════
-
-🔴 QUAN TRỌNG: Chỉ bắt đầu SAU KHI desktop/mobile local đã ổn định
-Thêm: Java Spring Boot backend, PostgreSQL, Cloud sync
-
-═════════════════════════════════════════════════════════════════════════════════
-PHẦN 21: JAVA BACKEND SETUP
-═════════════════════════════════════════════════════════════════════════════════
-
-[ ] Bước 21.1: Cài đặt Java Development Kit (JDK)
-  - Download JDK 17 hoặc 21 từ Oracle hoặc OpenJDK
-  - Setup JAVA_HOME environment variable
-  - Kiểm tra: java -version
-
-[ ] Bước 21.2: Cài đặt Apache Maven
-  - Download Maven từ https://maven.apache.org/
-  - Setup MAVEN_HOME environment variable
-  - Kiểm tra: mvn -version
-
-[ ] Bước 21.3: Cài đặt PostgreSQL
-  - Download PostgreSQL từ https://www.postgresql.org/
-  - Install PostgreSQL server
-  - Setup database và user
-  - Kiểm tra connection
-
-[ ] Bước 21.4: Tạo Spring Boot project
-  - Sử dụng Spring Initializr: https://start.spring.io/
-  - Dependencies: Spring Web, Spring Data JPA, PostgreSQL, Spring Security, Validation
-  - Download và extract project
-
-[ ] Bước 21.5: Cấu hình application.properties
-  - Database connection (PostgreSQL)
-  - JPA/Hibernate settings
-  - Server port
-  - Logging configuration
-
-[ ] Bước 21.6: Test backend setup
-  - Chạy: mvn spring-boot:run
-  - Kiểm tra server start
-  - Test basic endpoint
-
-═════════════════════════════════════════════════════════════════════════════════
-PHẦN 22: DATABASE SCHEMA (PostgreSQL)
-═════════════════════════════════════════════════════════════════════════════════
-
-[ ] Bước 22.1: Tạo database
-  - CREATE DATABASE personal_time_os;
-
-[ ] Bước 22.2: Tạo tables (JPA Entities)
-  - Users table (id, email, password, createdAt, updatedAt)
-  - Categories table
-  - Tasks table
-  - TimeEntries table
-  - Habits table
-  - HabitEntries table
-  - Goals table
-  - Settings table
-
-[ ] Bước 22.3: Setup JPA repositories
-  - UserRepository
-  - CategoryRepository
-  - TaskRepository
-  - TimeEntryRepository
-  - HabitRepository
-  - GoalRepository
-
-[ ] Bước 22.4: Setup relationships
-  - User → Categories (One-to-Many)
-  - User → Tasks (One-to-Many)
-  - Task → TimeEntries (One-to-Many)
-  - Task → Category (Many-to-One)
-  - User → Habits (One-to-Many)
-  - Habit → HabitEntries (One-to-Many)
-  - User → Goals (One-to-Many)
-
-═════════════════════════════════════════════════════════════════════════════════
-PHẦN 23: AUTHENTICATION & AUTHORIZATION
-═════════════════════════════════════════════════════════════════════════════════
-
-[ ] Bước 23.1: Setup Spring Security
-  - Security configuration
-  - Password encoding (BCrypt)
-  - JWT token setup
-
-[ ] Bước 23.2: Authentication endpoints
-  - POST /api/auth/register
-  - POST /api/auth/login
-  - POST /api/auth/refresh
-  - POST /api/auth/logout
-
-[ ] Bước 23.3: JWT implementation
-  - JWT token generation
-  - JWT token validation
-  - JWT filter for protected routes
-
-[ ] Bước 23.4: Authorization
-  - Role-based access control (RBAC)
-  - User ownership validation
-  - Protected endpoints
-
-═════════════════════════════════════════════════════════════════════════════════
-PHẦN 24: REST API ENDPOINTS
-═════════════════════════════════════════════════════════════════════════════════
-
-[ ] Bước 24.1: Categories API
-  - GET /api/categories
-  - GET /api/categories/{id}
-  - POST /api/categories
-  - PUT /api/categories/{id}
-  - DELETE /api/categories/{id}
-
-[ ] Bước 24.2: Tasks API
-  - GET /api/tasks
-  - GET /api/tasks/{id}
-  - POST /api/tasks
-  - PUT /api/tasks/{id}
-  - DELETE /api/tasks/{id}
-  - PATCH /api/tasks/{id}/complete
-
-[ ] Bước 24.3: TimeEntries API
-  - GET /api/time-entries
-  - GET /api/time-entries/{id}
-  - POST /api/time-entries
-  - PUT /api/time-entries/{id}
-  - DELETE /api/time-entries/{id}
-  - GET /api/time-entries/by-task/{taskId}
-
-[ ] Bước 24.4: Habits API
-  - GET /api/habits
-  - GET /api/habits/{id}
-  - POST /api/habits
-  - PUT /api/habits/{id}
-  - DELETE /api/habits/{id}
-  - POST /api/habits/{id}/check-in
-
-[ ] Bước 24.5: Goals API
-  - GET /api/goals
-  - GET /api/goals/{id}
-  - POST /api/goals
-  - PUT /api/goals/{id}
-  - DELETE /api/goals/{id}
-  - PATCH /api/goals/{id}/progress
-
-[ ] Bước 24.6: Sync API
-  - POST /api/sync/push
-  - GET /api/sync/pull
-  - GET /api/sync/last-sync
-
-═════════════════════════════════════════════════════════════════════════════════
-PHẦN 25: DATA VALIDATION & ERROR HANDLING
-═════════════════════════════════════════════════════════════════════════════════
-
-[ ] Bước 25.1: Request validation
-  - DTO classes với validation annotations
-  - Custom validators
-  - Validation error responses
-
-[ ] Bước 25.2: Exception handling
-  - Global exception handler
-  - Custom exceptions
-  - Consistent error responses
-
-[ ] Bước 25.3: Logging
-  - Request/Response logging
-  - Error logging
-  - Audit logging
-
-═════════════════════════════════════════════════════════════════════════════════
-PHẦN 26: FLUTTER INTEGRATION (Remote Data Source)
-═════════════════════════════════════════════════════════════════════════════════
-
-[ ] Bước 26.1: Thêm HTTP client dependency
-  - Thêm http package vào pubspec.yaml
-  - Chạy flutter pub get
-
-[ ] Bước 26.2: Tạo API service
-  - ApiService class
-  - Base URL configuration
-  - JWT token management
-  - Request/Response interceptors
-
-[ ] Bước 26.3: Tạo Remote Data Sources
-  - TaskRemoteDataSource
-  - CategoryRemoteDataSource
-  - TimeEntryRemoteDataSource
-  - HabitRemoteDataSource
-  - GoalRemoteDataSource
-
-[ ] Bước 26.4: Update Repositories
-  - Thêm Remote Data Source vào repositories
-  - Implement sync logic (local first, then sync with remote)
-  - Handle offline mode
-  - Handle conflict resolution
-
-[ ] Bước 26.5: Tạo Sync Service
-  - SyncService class
-  - Push local changes to server
-  - Pull remote changes to local
-  - Merge strategy
-  - Conflict resolution
-
-═════════════════════════════════════════════════════════════════════════════════
-PHẦN 27: AUTHENTICATION IN FLUTTER
-═════════════════════════════════════════════════════════════════════════════════
-
-[ ] Bước 27.1: Tạo Auth Repository
-  - AuthRepository interface
-  - AuthRepositoryImpl (local + remote)
-  - Login, Register, Logout use cases
-
-[ ] Bước 27.2: Tạo Auth Providers
-  - AuthNotifier
-  - AuthStateProvider
-  - Token management
-
-[ ] Bước 27.3: Tạo Auth UI
-  - Login page
-  - Register page
-  - Forgot password page
-  - Profile page
-
-[ ] Bước 27.4: Protect routes
-  - Auth guard for protected pages
-  - Redirect to login if not authenticated
-  - Auto-login on app start
-
-═════════════════════════════════════════════════════════════════════════════════
-PHẦN 28: SYNC LOGIC & CONFLICT RESOLUTION
-═════════════════════════════════════════════════════════════════════════════════
-
-[ ] Bước 28.1: Implement sync strategy
-  - Last-write-wins
-  - Version-based conflict resolution
-  - Manual conflict resolution UI
-
-[ ] Bước 28.2: Offline queue
-  - Queue operations when offline
-  - Sync when online
-  - Handle sync failures
-
-[ ] Bước 28.3: Background sync
-  - Periodic sync
-  - Sync on app start
-  - Sync on data change
-
-[ ] Bước 28.4: Sync status UI
-  - Show sync status
-  - Show last sync time
-  - Manual sync button
-  - Sync error handling
-
-═════════════════════════════════════════════════════════════════════════════════
-PHẦN 29: BACKUP & RESTORE
-═════════════════════════════════════════════════════════════════════════════════
-
-[ ] Bước 29.1: Server-side backup
-  - Database backup automation
-  - S3 storage integration (optional)
-  - Backup retention policy
-
-[ ] Bước 29.2: Client-side backup
-  - Export local data
-  - Import data
-  - Restore from backup
-
-[ ] Bước 29.3: Backup UI
-  - Backup settings page
-  - Manual backup button
-  - Restore functionality
-
-═════════════════════════════════════════════════════════════════════════════════
-PHẦN 30: TESTING & DEPLOYMENT
-═════════════════════════════════════════════════════════════════════════════════
-
-[ ] Bước 30.1: Backend testing
-  - Unit tests for services
-  - Integration tests for API
-  - Load testing
-
-[ ] Bước 30.2: End-to-end testing
-  - Test sync flow
-  - Test offline mode
-  - Test conflict resolution
-
-[ ] Bước 30.3: Deploy backend
-  - Deploy to cloud (AWS, GCP, Azure, or Heroku)
-  - Setup domain & SSL
-  - Setup database backup
-  - Monitor performance
-
-[ ] Bước 30.4: Update Flutter apps
-  - Add API base URL configuration
-  - Build new versions
-  - Submit to stores
-  - Rollout update
-
-═════════════════════════════════════════════════════════════════════════════════
-✅ GIAI ĐOẠN 3 HOÀN THÀNH
-═════════════════════════════════════════════════════════════════════════════════
-
-Kết quả Giai đoạn 3:
-- ✅ Java Spring Boot backend running on cloud
-- ✅ PostgreSQL database
-- ✅ Authentication & Authorization
-- ✅ Cloud sync giữa các thiết bị
-- ✅ Offline mode vẫn hoạt động
-- ✅ Data backup & restore
-- ✅ Không phải viết lại UI và business logic
-
-═════════════════════════════════════════════════════════════════════════════════
-🎯 TỔNG KẾT
-═════════════════════════════════════════════════════════════════════════════════
-
-Kiến trúc cuối cùng:
-┌─────────────────────────────────────────────────────────────┐
-│                     Flutter App                              │
-│  (Desktop Windows/macOS + Android + iOS)                    │
-└────────────────────┬────────────────────────────────────────┘
-                     │
-        ┌────────────┴────────────┐
-        │                         │
-   State Management          Repository
-   (Riverpod)                 (Pattern)
-        │                         │
-        └────────────┬────────────┘
-                     │
-        ┌────────────┴────────────┐
-        │                         │
-  Local Data Source        Remote Data Source
-  (Drift + SQLite)        (Spring Boot API)
-        │                         │
-        └────────────┬────────────┘
-                     │
-              PostgreSQL Database
-              (Cloud-hosted)
-
-Lợi ích của kiến trúc này:
-✅ Giai đoạn 1: Desktop MVP hoạt động độc lập với SQLite
-✅ Giai đoạn 2: Mobile cùng codebase, không viết lại
-✅ Giai đoạn 3: Thêm backend mà không sửa UI/business logic
-✅ Offline-first: Vẫn hoạt động khi không có Internet
-✅ Scalable: Dễ dàng thêm tính năng mới
-✅ Maintainable: Code tách rõ layers
-
-═════════════════════════════════════════════════════════════════════════════════
-Last updated: 2026-09-30
+[ ] Bước 0.5: Technical Spikes trên Windows (test sớm trước khi xây sâu)
+  - Spike 1: Drift + `drift_flutter` tạo DB, đọc/ghi, chạy thử `flutter build windows --release` (đảm bảo không lỗi thiếu sqlite DLL).
+  - Spike 2: `flutter_local_notifications` + `msix` (test hiện toast + bấm vào toast mở app + `cancel()`).
+  - Spike 3: `window_manager` + `tray_manager` (đóng cửa sổ xuống tray, mở lại từ tray, thoát hẳn không treo process).
+  - Spike 4: Single-instance lock trên Windows (ngăn mở 2 instance cùng ghi vào 1 file SQLite).
+
+[ ] Bước 0.6: CI tối thiểu (GitHub Actions)
+  - Tự động chạy khi push/PR: `dart format --output=none --set-exit-if-changed .`, `flutter analyze`, `flutter test`.
+
+✅ Definition of Done Giai đoạn 0:
+  - App Windows rỗng chạy được với `go_router` + Riverpod 3 + Drift + CI xanh.
+  - Xác nhận được toast notification + system tray hoạt động thật trên bản Release Windows.
+
+═════════════════════════════════════════════════════════════════════════════════
+💻 GIAI ĐOẠN 1: DESKTOP MVP — VÒNG LẶP CỐT LÕI (Ước tính: 4–6 tuần)
+═════════════════════════════════════════════════════════════════════════════════
+
+Mục tiêu: Một app desktop ĐỦ NGON để bạn TỰ DÙNG MỖI NGÀY (dogfooding) — nhanh, không mất dữ liệu, không có backend, chưa có Habits/Goals/Analytics nặng.
+
+── Slice 1.1: Nền tảng DB Sync-Ready + App Shell ──
+[ ] Thiết kế schema Drift v1 (tất cả PK là TEXT UUIDv7, timestamp UTC, có `deletedAt`, `syncStatus`, `userId` nullable):
+  - `categories`: id, userId?, name, colorHex, iconName, sortOrder, isDefault, createdAt, updatedAt, deletedAt?, syncStatus
+  - `tasks`: id, userId?, categoryId? (FK SET NULL), title, description?, priority (none/low/medium/high), status (inbox/todo/in_progress/completed/cancelled), estimatedSeconds?, dueDate?, scheduledStart?, scheduledEnd?, isAllDay, sortOrder, completedAt?, createdAt, updatedAt, deletedAt?, syncStatus
+  - `time_entries`: id, userId?, taskId? (FK SET NULL — cho phép quick focus không cần task), entryType (stopwatch/pomodoro/short_break/long_break), startTimeUtc, endTimeUtc?, durationSeconds?, isManual, notes?, createdAt, updatedAt, deletedAt?, syncStatus
+  - `app_settings`: key (PK), valueJson, updatedAt (cục bộ; tách rõ key nào sync vs key chỉ riêng thiết bị)
+  - `local_state`: lưu `deviceId`, `activeTimerJson` (phục hồi khi crash/restart), `lastSyncCursor` (để sẵn cho Giai đoạn 3)
+  - Đánh index ngay: `tasks(status, dueDate)`, `tasks(scheduledStart)`, `tasks(categoryId)`, `tasks(updatedAt)`, `time_entries(taskId, startTimeUtc)`, `time_entries(startTimeUtc)`.
+[ ] Seed dữ liệu mặc định lần đầu: Học tập (Study), Công việc (Work), Cá nhân (Personal), Giải trí (Entertainment).
+[ ] Bật Foreign Keys (`PRAGMA foreign_keys = ON`), WAL mode, và cơ chế auto-backup file SQLite trước mỗi lần nâng `schemaVersion`.
+[ ] Chụp snapshot schema Drift (`dart run drift_dev schema dump`) để test migration sau này.
+[ ] Dựng App Shell với `ShellRoute` (`NavigationRail`/Sidebar thu gọn được, Light/Dark theme Material 3, logging lỗi ra file cục bộ).
+[ ] Test đơn vị cho DB CRUD, soft-delete filtering, index/FK constraint.
+
+── Slice 1.2: Quản lý Task & Universal Inbox (học từ Todoist/Akiflow) ──
+[ ] CRUD Categories (thêm/sửa/xóa mềm, chọn màu + icon).
+[ ] CRUD Tasks: tạo nhanh chỉ cần tiêu đề (mặc định vào Inbox), sửa chi tiết (mô tả, category, priority, estimated duration, dueDate, scheduledStart/End).
+[ ] View `Inbox` (task chưa xếp lịch), `Today` (due hoặc scheduled hôm nay), `Upcoming`, `All`, `Completed`.
+[ ] Lọc theo category / priority / status; sắp xếp theo dueDate / priority / manual `sortOrder`; tìm kiếm toàn văn cục bộ.
+[ ] Hoàn thành / bỏ hoàn thành task kèm **Snackbar Undo** (cực kỳ quan trọng để tránh bấm nhầm!).
+[ ] **Xử lý Overdue chống áp lực** (học từ Sunsama): banner gọn với nút "Dời sang hôm nay" / "Đưa về Inbox" hàng loạt.
+[ ] Phím tắt desktop cơ bản (`N` tạo task, `Ctrl+F` tìm kiếm, `Ctrl+Z` hoàn tác xóa/hoàn thành) + Global Hotkey **Quick Capture** (`Ctrl+Shift+Space` — popup nhỏ nhập task xong ẩn ngay!).
+[ ] Test repo + widget cho luồng tạo/sửa/xóa mềm/undo/filter.
+
+── Slice 1.3: Focus Timer & Pomodoro (bền vững, không lệch giờ) ──
+[ ] Engine timer dựa trên **mốc thời gian thực UTC** (`elapsed = nowUtc - startTimeUtc - pausedTotal`), TUYỆT ĐỐI không lấy `remaining--` trong `Timer.periodic` làm nguồn sự thật (tránh lệch khi máy sleep/throttle).
+[ ] Hỗ trợ: Stopwatch, Pomodoro (mặc định 25/5/15, tùy chỉnh được), Quick Focus không gắn task (có thể gán task sau khi dừng).
+[ ] **Phục hồi phiên chạy dở**: lưu `activeTimerState` vào `local_state` — tắt app / crash / khởi động lại vẫn tiếp tục hoặc hỏi lưu/bỏ phiên.
+[ ] **Chống quên tắt timer** (học từ Toggl Track): nếu phiên vượt ngưỡng (vd: > 3 giờ hoặc phát hiện máy idle lâu), hỏi xác nhận giữ/cắt thời gian thừa.
+[ ] Tự động ghi `TimeEntry` vào SQLite (lưu bằng giây), cho phép sửa thủ công / thêm manual entry / xem lịch sử phiên.
+[ ] Desktop polish:
+  - System tray hiển thị trạng thái + nút Start/Pause/Stop + click mở app.
+  - Âm báo hết phiên (`audioplayers`) + Windows toast notification (không dùng `periodicallyShow`).
+  - Tùy chọn chế độ Mini Timer window (always-on-top nhỏ gọn).
+[ ] Test logic tính thời gian qua pause/resume/sleep/restart.
+
+── Slice 1.4: Calendar Time-Blocking & Today View ──
+[ ] Mini-calendar tháng (`table_calendar`) để nhảy nhanh giữa các ngày (hiện chấm có task/block).
+[ ] Hourly Timeline **Day View** & **Week View** (dùng `calendar_view` / `flutter_timegrid` / `timetide` hoặc custom vertical grid).
+[ ] Hiển thị rõ 2 lớp trên lịch: task có `scheduledStart/End` (block dự kiến) vs `dueDate` (hạn chót) vs tùy chọn overlay `TimeEntry` (thực tế đã làm!).
+[ ] Kéo-thả (hoặc click vào khe giờ trống) để: đưa task từ Inbox/Today vào timeline, dời giờ, kéo cạnh đổi thời lượng (snap 15 phút).
+[ ] **Cảnh báo quá tải ngày** (học từ Sunsama): thanh tổng thời lượng đã xếp vs ngân sách giờ làm trong ngày (vd: "Đã xếp 9.5h / 8h").
+[ ] Cảnh báo mềm khi xếp trùng block (chỉ cảnh báo, không tự ý xê dịch lịch của user!).
+
+── Slice 1.5: Dashboard Tóm tắt Ngày + Settings + Backup An toàn ──
+[ ] Dashboard hôm nay gọn: Task cần làm ngay + Widget Focus Timer + Mini-timeline / Mini-calendar + 3 KPI chính (Tổng thời gian tracked, % hoàn thành task, Số phiên focus).
+[ ] Biểu đồ đơn giản (`fl_chart`): thời gian theo Category hôm nay + cột 7 ngày gần nhất.
+[ ] Settings:
+  - Theme (System/Light/Dark)
+  - Cài đặt Pomodoro (focus/short/long break, auto-start, âm báo)
+  - Ngân sách giờ/ngày & giờ bắt đầu/kết thúc ngày làm việc (vd 08:00–22:00)
+  - Cấu hình hotkey Quick Capture, close-to-tray, khởi động cùng Windows (tùy chọn)
+  - **Backup / Restore JSON có version schema** (export toàn bộ dữ liệu + import có xem trước & backup tự động trước khi ghi đè)
+  - **Export CSV** cho `tasks` và `time_entries`
+  - Xóa toàn bộ dữ liệu (xác nhận 2 bước + auto-backup trước khi xóa).
+
+── Slice 1.6: Đóng gói & Dogfooding ──
+[ ] Integration test cho 1 vòng đầy đủ: Quick Capture → Xếp lịch → Chạy Pomodoro (restart giữa chừng) → Complete → Xem KPI → Export/Import JSON.
+[ ] Build Windows Release (`flutter build windows --release`) + đóng gói **MSIX** (`dart run msix:create`) để kiểm tra đầy đủ notification lifecycle.
+[ ] Tùy chọn kèm installer truyền thống (Inno Setup) nếu cần chia sẻ bản `.exe` (ghi chú rõ hạn chế notification nếu không có MSIX).
+[ ] Viết `README.md` ngắn (hướng dẫn cài đặt, phím tắt, vị trí lưu file DB/log).
+[ ] **BẮT BUỘC: Dogfooding 1–2 tuần** — tự dùng app hàng ngày, ghi lại top 10 điểm khó chịu/lỗi để sửa trước khi bước vào Giai đoạn 2.
+
+✅ Definition of Done Giai đoạn 1:
+  - Bản Release Windows cài được, dùng offline ổn định ≥ 7 ngày không crash, không mất dữ liệu timer.
+  - Export/Import JSON khôi phục nguyên vẹn dữ liệu sang DB mới.
+  - Chưa có Java backend, chưa có Habits/Goals nhưng luồng quản lý thời gian hàng ngày đã mượt.
+
+═════════════════════════════════════════════════════════════════════════════════
+📊 GIAI ĐOẠN 2: SMART TIME OS — CHIỀU SÂU & NGHI THỨC (Ước tính: 5–7 tuần)
+═════════════════════════════════════════════════════════════════════════════════
+
+Mục tiêu: Bổ sung các tính năng tạo sự khác biệt thật sự so với Todo app thường (theo các app dẫn đầu: Sunsama, TickTick, Structured, WHPH, Loop Habits).
+⚠️ Mỗi module mới đi kèm Drift migration tăng `schemaVersion` + test migration từ bản v1!
+
+── Slice 2.1: Subtasks, Tags & Recurring Tasks ──
+[ ] Migration DB:
+  - `subtasks` (hoặc self-reference `parentTaskId` + `sortOrder`, `isCompleted`)
+  - `tags` + bảng nối `task_tags` (composite PK `(taskId, tagId)` + tombstone)
+  - Cột recurrence trên `tasks` (`recurrenceRule` kiểu RRULE gọn hoặc JSON config + `recurrenceParentId` + `recurrenceExceptionDate`)
+[ ] Checklist subtasks ngay trong task detail & thanh tiến độ (2/5) trên thẻ task.
+[ ] Gắn nhiều tag + lọc đa điều kiện (category + tag + priority).
+[ ] Task lặp lại (hàng ngày, ngày làm việc, hàng tuần theo thứ, hàng tháng) — sinh bản ghi mới an toàn khi hoàn thành (KHÔNG sinh trước 1000 bản ghi vào DB!).
+[ ] Tùy chọn nâng cao: **Command Palette `Ctrl+K`** (học từ Akiflow/Linear) để tìm task, chuyển trang, bắt đầu timer chỉ bằng bàn phím.
+
+── Slice 2.2: Time Estimation vs Actual & Focus Extras ──
+[ ] So sánh `estimatedSeconds` vs tổng `time_entries.durationSeconds` ngay trên thẻ task & trang chi tiết.
+[ ] Khi tạo task mới, gợi ý thời lượng ước lượng dựa trên trung vị (median) các task hoàn thành cùng category/tag (SQL thuần, không cần ML!).
+[ ] Chế độ Focus Mode trong app: ẩn sidebar/list gây xao nhãng, chỉ hiện task hiện tại + subtasks + timer + âm thanh nền (white noise / mưa / café — học từ TickTick).
+
+── Slice 2.3: Nghi thức Daily Planning & Evening Shutdown (học từ Sunsama) ──
+[ ] Migration DB: bảng `daily_reviews` (`id`, `userId?`, `localDateKey` UNIQUE per user, `morningIntention`, `whatWentWell`, `whatToImprove`, `moodOrEnergy`?, `completedAt`, timestamps, `deletedAt?`, `syncStatus`).
+[ ] **Morning Planning (2 phút):** Review task tồn hôm qua → chọn Top 3 ưu tiên hôm nay → kéo vào timeline → kiểm tra thanh tải giờ làm.
+[ ] **Evening Shutdown:** Tóm tắt hôm nay (Planned vs Actual), ghi nhanh 2 dòng ("Điều tốt" / "Cần cải thiện"), 1 click chuyển task dở dang sang ngày mai hoặc về Inbox.
+[ ] Lịch sử Daily Review để xem lại theo tuần/tháng.
+
+── Slice 2.4: Habit Tracking (học từ Loop Habit Tracker / TickTick) ──
+[ ] Migration DB:
+  - `habits`: id, userId?, name, description?, frequencyType (daily/weekly_target/specific_days), targetCount, daysOfWeekMask?, colorHex, iconName, reminderTimeLocal?, sortOrder, isArchived, timestamps, deletedAt?, syncStatus
+  - `habit_entries`: id, userId?, habitId (FK), `localDateKey` (`YYYY-MM-DD`), value (int — hỗ trợ habit đếm số lần như uống 8 cốc nước), completedAt?, notes?, timestamps, deletedAt?, syncStatus + UNIQUE(`habitId`, `localDateKey`, nếu mỗi ngày 1 dòng tổng hợp).
+[ ] Tính **streak & tỷ lệ duy trì** bằng pure function (dựa trên `localDateKey`, hỗ trợ ngày nghỉ/archive không làm sai lịch sử, dễ viết unit test 100% edge cases).
+[ ] Giao diện Habit: Heatmap/lịch ô vuông kiểu GitHub/Loop Habits, check-in 1 click (kể cả trên Today View), nút đánh dấu bù cho hôm qua.
+
+── Slice 2.5: Goals & Liên kết Task/Thời gian ──
+[ ] Migration DB:
+  - `goals`: id, userId?, title, description?, trackingType (manual/task_count/time_seconds/habit_streak), targetValue, currentValue, unit, deadline?, status (active/completed/paused/cancelled), completedAt?, timestamps, deletedAt?, syncStatus
+  - Cột `goalId?` trên `tasks` (hoặc bảng nối `goal_tasks` nếu 1 task thuộc nhiều mục tiêu).
+[ ] Tự động cộng tiến độ Goal khi hoàn thành task liên kết hoặc log `TimeEntry` thuộc task đó (đặt trong Domain Service + transaction SQLite!).
+[ ] Thông báo chúc mừng gọn khi hoàn thành Goal (không popup phiền).
+
+── Slice 2.6: Hệ thống Nhắc nhở (Reminders) & Snooze ──
+[ ] Migration DB: bảng `reminders` (`id`, `userId?`, `entityType` task/habit, `entityId`, `triggerAtUtc`, `snoozedUntilUtc?`, `isEnabled`, `firedAt?`, timestamps, `deletedAt?`, `syncStatus`).
+[ ] Hỗ trợ nhiều reminder cho 1 task, chọn giờ nhắc tùy chỉnh, nút Snooze (5m / 15m / 1h / ngày mai).
+[ ] Scheduler chạy nền trong app: lập lịch thông báo Windows 1 lần sắp tới + reschedule khi khởi động/sửa/ngủ dậy (bù cho hạn chế không có repeating alarm trên Windows).
+[ ] Tùy chọn bật "Start with Windows" để reminder vẫn chạy khi vừa mở máy.
+
+── Slice 2.7: Analytics Nâng cao & Export Báo cáo ──
+[ ] Báo cáo Tuần / Tháng / Năm bằng truy vấn SQL có index (KHÔNG tạo bảng cache nếu truy vấn < 50ms).
+[ ] Các chỉ số có ích thực tế:
+  - Thời gian thực tế vs Ước lượng (độ lệch % theo category — giúp bạn ước lượng chuẩn hơn!)
+  - Giờ cao điểm năng suất (heatmap giờ-trong-ngày × thứ-trong-tuần từ `time_entries` + task hoàn thành)
+  - Tỷ lệ hoàn thành task & xu hướng năng suất theo tuần
+  - Phân bố thời gian theo Category/Tag & chỉ số cân bằng (Work/Study vs Personal/Rest)
+[ ] Xuất báo cáo **Markdown** (đẹp, dễ dán vào Notion/Obsidian) và **CSV** chi tiết. (PDF đẹp để tùy chọn nếu thật sự cần.)
+[ ] Kiểm thử hiệu năng với dữ liệu giả lớn (vd: 5.000 tasks + 20.000 time_entries) trước khi đóng Phase 2.
+
+✅ Definition of Done Giai đoạn 2:
+  - Toàn bộ migration từ schema v1 → v2+ có test tự động passed (không mất dữ liệu cũ).
+  - Tự dùng thêm 2 tuần, đánh giá lại thực tế xem tính năng nào dùng nhiều, tính năng nào dư.
+
+═════════════════════════════════════════════════════════════════════════════════
+☁️ GIAI ĐOẠN 3: CLOUD BACKEND & LOCAL-FIRST SYNC (Ước tính: 5–7 tuần)
+═════════════════════════════════════════════════════════════════════════════════
+
+💡 Ghi chú chiến lược:
+  - Nếu mục tiêu chính là **sản phẩm cá nhân ra mắt nhanh nhất**, cân nhắc phương án nhẹ thay cho Spring Boot: WebDAV E2EE (kiểu Super Productivity) / LAN P2P (kiểu WHPH) / Supabase (PowerSync).
+  - Lộ trình dưới đây giữ đúng mục tiêu gốc của bạn là **Java Spring Boot + PostgreSQL** (tuyệt vời cho kiến trúc bền vững & học/làm portfolio backend chuyên nghiệp).
+
+── Slice 3.1: Khởi tạo Spring Boot 4 + PostgreSQL + Docker Compose ──
+[ ] Cài JDK 21 LTS (hoặc 25 LTS), Maven (hoặc Gradle Kotlin DSL), Docker Desktop.
+[ ] Tạo project Spring Boot 4.x với dependencies: Spring Web, Spring Data JPA, PostgreSQL Driver, Spring Security, Validation, **Flyway**, Actuator, springdoc-openapi (Swagger UI).
+[ ] Viết `docker-compose.yml` chạy PostgreSQL local bằng 1 lệnh + tách profile `dev` / `test` / `prod` (cấu hình secret qua biến môi trường, KHÔNG commit password).
+[ ] Viết migration **Flyway** (`V1__init.sql` — CẤM dùng `ddl-auto=update` trên production!):
+  - Bảng `users`, `devices`, `refresh_tokens` (hash token, có `revokedAt`, `expiresAt`)
+  - Tất cả bảng domain giống Drift 1-1: UUID PK, `user_id` FK, `created_at`, `updated_at`, `deleted_at` (`TIMESTAMPTZ`), **thêm cột `sync_seq BIGSERIAL` (hoặc trigger tăng đơn điệu phía server)**!
+  ⚠️ TẠI SAO `sync_seq`? Vì đồng hồ máy client có thể chạy lệch — dùng cursor đơn điệu phía server (`sync_seq > lastCursor`) giúp Delta Pull không bao giờ bị sót bản ghi!
+  - Index `(user_id, sync_seq)` và `(user_id, updated_at)` trên mọi bảng sync.
+  - `@SQLRestriction("deleted_at IS NULL")` cho truy vấn API thường, nhưng **bypass** khi chạy Sync Pull để tải được tombstones.
+[ ] Cài **Testcontainers** (chạy integration test với PostgreSQL thật trong Docker).
+
+── Slice 3.2: Authentication & Security hoàn chỉnh ──
+[ ] Spring Security stateless JWT: access token ngắn hạn (15–30 phút) + refresh token rotation (hash DB, phát hiện reuse).
+[ ] Password hashing bằng Argon2 hoặc BCrypt.
+[ ] Endpoints: `POST /api/auth/register`, `/login`, `/refresh`, `/logout` (revoke refresh token), `GET /api/auth/me`, và luồng quên mật khẩu (`/forgot-password`, `/reset-password` — hoặc ghi rõ tạm tắt nếu chưa gắn SMTP!).
+[ ] Phân quyền & isolation chặt: mọi query đều ràng buộc `user_id == authenticatedUserId` (chống IDOR!).
+[ ] Global Exception Handler (`ProblemDetail` RFC 9457), request validation DTO, rate limiting cho `/auth/**`, structured logging (không log token/password!).
+
+── Slice 3.3: Sync API (Batch Idempotent Delta Push/Pull) ──
+[ ] Không nhất thiết phải làm cả CRUD REST lẫn Sync API trùng lặp nếu chỉ phục vụ app offline-first — ưu tiên **Sync API** chuẩn trước (CRUD REST làm gọn cho web/debug/OpenAPI nếu cần):
+  - `POST /api/sync/push`: nhận batch mutations (mỗi entity có `id`, `clientUpdatedAt`, `deletedAt`, `baseSyncSeq` tùy chọn, dữ liệu) trong 1 transaction.
+    • Xử lý **idempotent** (`INSERT ... ON CONFLICT (id) DO UPDATE`), tránh trùng lặp khi mạng đứt giữa chừng gửi lại.
+    • Kiểm tra quyền sở hữu `user_id` (tuyệt đối không cho client ghi đè UUID của user khác!).
+    • Trả về danh sách: `accepted` (kèm `serverSyncSeq` mới), `conflicts` (khi server đã sửa mới hơn từ thiết bị khác).
+  - `GET /api/sync/pull?cursor={lastSyncSeq}&limit=500`: trả về **có phân trang** mọi thay đổi sau `cursor` (bao gồm tombstones `deleted_at IS NOT NULL`) + `nextCursor` + `hasMore`.
+[ ] Chiến lược xung đột rõ ràng cho v1 (tránh lỗi "chọn Local hay Server?" mất dữ liệu kiểu Super Productivity):
+  - Dùng **Last-Write-Wins theo bản ghi** (kết hợp `serverSyncSeq` phát hiện xung đột đồng thời + đồng hồ UTC/HLC).
+  - Lưu bản sao bản ghi thua vào bảng `sync_conflicts` cục bộ để user có thể xem/khôi phục thủ công nếu cần (tuyệt đối không âm thầm xóa mất ghi chú dài!).
+[ ] Tùy chọn bảo trì: job dọn tombstones cũ quá 90–180 ngày (và ép full resync cho thiết bị quá lâu không online).
+[ ] Test API + integration test Testcontainers cho: push trùng lặp, delete tombstone propagation, conflict 2 thiết bị, pagination pull, IDOR cross-user.
+
+── Slice 3.4: Tích hợp Flutter (Dio + Secure Storage + Outbox Engine) ──
+[ ] Thêm `dio`, `flutter_secure_storage`, `connectivity_plus`.
+[ ] `ApiClient` với `Dio` interceptor tự gắn JWT & refresh token (mutex lock để nhiều request 401 cùng lúc chỉ refresh 1 lần!).
+[ ] Lưu token trong `flutter_secure_storage` (Windows Credential Manager / Android Keystore / iOS Keychain).
+[ ] Xây `SyncEngine` cục bộ:
+  - Giao diện **vẫn CHỈ watch Drift streams** (0ms latency, mất mạng vẫn dùng bình thường).
+  - Chạy Push (tất cả row `syncStatus == 'pending'`, theo thứ tự phụ thuộc FK: categories/tags/goals → tasks → subtasks/task_tags/time_entries/reminders/habits/habit_entries/daily_reviews!) rồi Pull lặp theo `hasMore`.
+  - Xử lý retry backoff khi mất mạng; hiển thị rõ trạng thái sync (Đã đồng bộ / Đang đồng bộ / Offline / Lỗi + thời gian sync gần nhất + nút Sync ngay).
+  - **Không dùng trigger đệ quy vô tận**: khi apply bản ghi từ server về SQLite, đánh dấu luôn `syncStatus = 'synced'` để không push ngược lại (bài học từ WHPH!).
+[ ] **Chuyển đổi Guest Local → Tài khoản Cloud lần đầu**:
+  - Người dùng đã dùng offline nhiều tháng nay mới đăng nhập → hỏi rõ: "Gộp dữ liệu trên máy này vào tài khoản" → gán `userId` cho toàn bộ bản ghi `userId IS NULL`, đặt `pending` và push lên server (giữ auto-backup trước khi merge!).
+  - Đăng xuất: cảnh báo nếu còn dữ liệu `pending` chưa đẩy lên cloud!
+[ ] Test E2E bằng 2 instance DB giả lập 2 thiết bị (tạo/sửa/xóa offline trên cả 2 rồi sync).
+
+── Slice 3.5: Triển khai Backend & Giám sát ──
+[ ] Đóng gói Docker image backend (multi-stage build gọn).
+[ ] Deploy lên cloud (VPS/Railway/Render/AWS/GCP) + domain + HTTPS (Let's Encrypt / Reverse proxy).
+[ ] Lập lịch `pg_dump` backup tự động hàng ngày + **diễn tập restore thật 1 lần** (backup chưa từng restore thử thì chưa phải backup!).
+[ ] Gắn health check (`/actuator/health`), alert uptime cơ bản và theo dõi log lỗi.
+[ ] Tích hợp kiểm tra cập nhật app (check GitHub Releases / endpoint version).
+
+✅ Definition of Done Giai đoạn 3:
+  - 2 máy desktop cùng đăng nhập 1 tài khoản, sửa/xóa offline rồi online lại → dữ liệu hội tụ chính xác, không mất bản ghi, không trùng lặp.
+  - Backup PostgreSQL đã được test restore thành công sang DB trống.
+
+═════════════════════════════════════════════════════════════════════════════════
+📱 GIAI ĐOẠN 4: MOBILE (Android / iOS) & ĐỒNG BỘ ĐA NỀN TẢNG (Ước tính: 5–6 tuần)
+═════════════════════════════════════════════════════════════════════════════════
+
+Mục tiêu: Đưa app lên điện thoại với trải nghiệm mobile thật sự (nhanh, 1 tay), đồng bộ ngay với Desktop nhờ Giai đoạn 3!
+
+── Slice 4.1: Cấu hình nền tảng & Responsive UI ──
+[ ] Bật Android (và iOS nếu có Mac/Xcode); cấu hình package name / bundle ID, app icons, splash screen, permissions (notifications, exact alarm Android 12+, background).
+[ ] Hoàn thiện layout adaptive trên `ShellRoute`: `NavigationBar` đáy màn hình, bottom sheet form, touch target ≥ 48px, thao tác vuốt (swipe hoàn thành / dời lịch / xóa kèm Undo).
+[ ] Tối ưu Timeline Day View trên màn hình dọc (học từ **Structured** — xem cả ngày như 1 dòng thời gian trực quan cực dễ quét bằng mắt!).
+[ ] Tách cấu hình chỉ dành cho desktop (`window_manager`, `tray_manager`, `hotkey_manager`) sau platform guard (`!kIsWeb && Platform.isWindows/macOS`).
+
+── Slice 4.2: Tính năng Mobile-first ──
+[ ] **Home Screen Widgets** (`home_widget`): Widget Today Tasks, Quick Add, Habit Check-in 1 chạm, Timer status (Android AppWidget / iOS WidgetKit).
+[ ] **Quick Capture trên đường đi**: Shortcut icon app (long-press), notification action thêm task nhanh, tùy chọn nhập giọng nói.
+[ ] **Background Timer đúng chuẩn Mobile**:
+  - Vì giữ gốc `startTimeUtc`, app bị OS kill rồi mở lại timer VẪN đúng từng giây!
+  - Android: Foreground Service notification hiển thị đếm ngược khi đang chạy Focus Timer.
+  - iOS: Live Activities (tùy chọn nâng cao).
+[ ] **Sync nền & Push Notification**:
+  - `workmanager` (Android) / Background Fetch (iOS) sync định kỳ + sync khi app resume / mạng có lại.
+  - Tùy chọn FCM (Firebase Cloud Messaging) cho push đa thiết bị khi có nhắc nhở quan trọng.
+[ ] Tối ưu hiệu năng list/scroll & test offline mode (bật chế độ máy bay, thao tác rồi mở mạng lại).
+
+── Slice 4.3: Build, Kiểm thử thiết bị thật & Phát hành ──
+[ ] Test kỹ trên thiết bị thật Android (và iOS nếu có): dark mode, đổi múi giờ, kill app khi timer chạy, thông báo khi Doze mode.
+[ ] Build Android APK/AAB (`flutter build appbundle --release`), ký release keystore (lưu backup keystore an toàn!).
+[ ] Upload Google Play (Internal Testing → Production) và/hoặc TestFlight → App Store Connect.
+
+✅ Definition of Done Giai đoạn 4:
+  - Tạo task trên điện thoại khi đi đường (kể cả offline) → về mở laptop thấy xuất hiện đúng trên Inbox/Today.
+  - Bấm timer trên mobile, khóa màn hình 25 phút → vẫn đổ chuông đúng giờ và sync thời gian về laptop.
+
+═════════════════════════════════════════════════════════════════════════════════
+🧠 GIAI ĐOẠN 5: INTELLIGENCE, TÍCH HỢP & HỆ SINH THÁI (Tùy chọn, làm từng món)
+═════════════════════════════════════════════════════════════════════════════════
+
+Mục tiêu: Chỉ chọn làm từng hạng mục mang lại giá trị thực sự sau khi Phase 1–4 đã ổn định.
+
+[ ] Tích hợp Lịch ngoài (Read-only trước, 2-way sau):
+  - Import file `.ics` / CalDAV read-only → Google Calendar / Outlook để tránh xếp task đè lên lịch họp (giống Morgen/Sunsama).
+[ ] Auto Time-Tracking tùy chọn (giống **ActivityWatch** / **WHPH**):
+  - Module riêng chạy opt-in trên desktop: ghi tên ứng dụng/window đang active (lưu 100% cục bộ, có nút Pause & danh sách loại trừ bảo mật) để đối chiếu với kế hoạch ngày.
+[ ] Gợi ý thông minh dạng Rule-based (trước khi đụng LLM):
+  - Gợi ý khung giờ trống phù hợp với thời lượng ước lượng (không tự ý ghi đè lịch!).
+  - Gợi ý nghỉ ngơi sau chuỗi phiên focus dài.
+  - Nhận diện nhóm hoạt động ngốn thời gian ngoài kế hoạch.
+[ ] Natural Language Task Input (NLP cục bộ kiểu Todoist/TickTick):
+  - Phân tích nhanh regex/parser: `"Ôn thuật toán thứ 5 20:00 45p #hoc !high"` → tự điền ngày, giờ, thời lượng, tag, priority (chạy offline, tốc độ tức thì!).
+[ ] Trợ lý AI tùy chọn (LLM API opt-in):
+  - Tự tách task lớn thành subtasks, tóm tắt báo cáo tuần, gợi ý tinh chỉnh lịch — luôn yêu cầu user xác nhận trước khi áp dụng (học từ bài học "Rigid Algorithm" của Motion!).
+[ ] Tích hợp Dev (nếu bạn là dev, học từ **Super Productivity**):
+  - Kéo issue từ GitHub / Jira / Linear thành task cục bộ & tự log thời gian.
+[ ] Xuất báo cáo PDF chuyên nghiệp & Auto-update đầy đủ trên desktop.
+
+═════════════════════════════════════════════════════════════════════════════════
+🚫 DANH SÁCH CHỦ ĐỘNG HOÃN (Chống Scope Creep)
+═════════════════════════════════════════════════════════════════════════════════
+
+- Không làm AI tự động xếp lại toàn bộ lịch mỗi khi có task trễ (gây mất kiểm soát).
+- Không làm 50 công tắc bật/tắt module kiểu Amazing Marvin ở giai đoạn đầu.
+- Không làm website/app blocker cấp OS trong Giai đoạn 1–2 (tốn công bảo trì driver/extension).
+- Không làm cộng tác nhóm / shared workspaces (tách sang dự án khác kiểu Vikunja nếu cần).
+- Không làm bảng `statistics_cache` cho tới khi đo được truy vấn SQL > 50ms thật.
+- Không làm E2EE phức tạp ở v1 Spring Boot trừ khi đó là yêu cầu sản phẩm bắt buộc (ghi nhận là nâng cấp sau nếu muốn bảo mật zero-knowledge).
+
+═════════════════════════════════════════════════════════════════════════════════
+📊 TỔNG KẾT LỘ TRÌNH & MỐC THỜI GIAN THAM KHẢO (Solo Dev làm bán thời gian)
+═════════════════════════════════════════════════════════════════════════════════
+
+  Giai đoạn 0: Đặc tả, Spikes & CI                  ~3–5 ngày
+  Giai đoạn 1: Desktop MVP (Dogfooding!)            ~4–6 tuần
+  Giai đoạn 2: Smart Time OS (Chiểu sâu & Nghi thức)~5–7 tuần
+  Giai đoạn 3: Cloud Sync (Spring Boot 4 + PG)      ~5–7 tuần
+  Giai đoạn 4: Mobile (Android/iOS) + Sync          ~5–6 tuần
+  Giai đoạn 5: Intelligence & Tích hợp (tùy chọn)   Liên tục theo nhu cầu
+
+  👉 Tổng tới bản Desktop dùng thật hằng ngày: ~5–7 tuần (thay vì kẹt ở tầng architecture!).
+  👉 Tổng tới bản Full Cross-Platform có Cloud Sync: ~5–6 tháng làm đều tay.
+
+Last updated: 2026-12-21
 Project: Personal Time OS
-Strategy: Desktop MVP → Mobile → Cloud Backend
+Roadmap version: 2.0 (audited & rebuilt against real-world apps and 2026 ecosystem)
