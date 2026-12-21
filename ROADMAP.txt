@@ -84,16 +84,17 @@ Giai đoạn 3–4 (Local-first + Cloud Sync):
 
 Mục tiêu: Chốt phạm vi MVP gọn, khóa hợp đồng dữ liệu và kiểm chứng sớm các rủi ro Windows.
 
-[ ] Bước 0.1: Chốt phạm vi & nguyên mẫu màn hình (Wireframe nhẹ)
-  - Chốt 5 màn hình MVP: Inbox/Tasks, Today Timeline (Time-blocking), Focus Timer, Daily Summary, Settings.
-  - Phác thảo luồng cốt lõi hàng ngày (Quick Capture → Đưa vào Today → Bấm Timer → Hoàn thành → Xem tóm tắt).
-  - Chốt ngôn ngữ UI (Tiếng Việt / Tiếng Anh / song ngữ ARB) — quyết định sớm để khỏi sửa hàng trăm chuỗi sau này.
-  - Chốt định vị dữ liệu: chọn giữ hướng `Spring Boot + PostgreSQL` ở Giai đoạn 3 (hoặc phương án nhẹ hơn như WebDAV/LAN/Supabase nếu ưu tiên tốc độ ra sản phẩm).
+[x] Bước 0.1: Chốt phạm vi & đặc tả thiết kế (ADR, kiến trúc, schema, sync)
+  - [x] Chốt 5 màn hình MVP: Inbox/Tasks, Today Timeline (Time-blocking), Focus Timer, Daily Summary, Settings (xem `docs/ARCHITECTURE.md`).
+  - [x] Phác thảo luồng cốt lõi hàng ngày (Quick Capture → Đưa vào Today → Bấm Timer → Hoàn thành → Xem tóm tắt).
+  - [x] Chốt mặc định ngôn ngữ UI song ngữ VI/EN qua `ARB` (ADR-005 — có thể đổi trước khi code).
+  - [x] Chốt mặc định định vị backend: giữ hướng `Spring Boot 4 + PostgreSQL` ở Giai đoạn 3 (ADR-003 — ghi rõ phương án thay thế).
+  - [x] Hoàn tất đặc tả `FEATURES.txt` v2.0, `docs/DATABASE_SCHEMA.md`, `docs/SYNC_PROTOCOL.md`, `docs/DECISIONS.md`.
 
 [ ] Bước 0.2: Kiểm tra môi trường dev
-  - Cài Flutter SDK, chạy `flutter doctor -v` (Windows: Visual Studio 2022 + workload "Desktop development with C++").
-  - Cài IDE (VS Code / Android Studio / IntelliJ) + extension Flutter/Dart.
-  - Bật Git branch workflow cơ bản (`main`, nhánh feature ngắn) + `.gitignore` chuẩn Flutter (loại trừ build, secret).
+  - [ ] Cài Flutter SDK, chạy `flutter doctor -v` (Windows: Visual Studio 2022 + workload "Desktop development with C++") — *máy hiện chưa có Flutter/VS C++, đã có Git/Java 17/Maven/Docker/Android SDK*.
+  - [ ] Cài IDE (VS Code / Android Studio / IntelliJ) + extension Flutter/Dart.
+  - [x] Thêm `.gitignore` chuẩn Flutter/Java/Secrets & `README.md` (còn lại: áp dụng Git branch workflow khi bắt đầu code).
 
 [ ] Bước 0.3: Khởi tạo project & dependencies cốt lõi
   - Tạo project: `flutter create --platforms=windows,macos personal_time_os` (thêm android/ios sau hoặc enable sẵn).
@@ -101,7 +102,7 @@ Mục tiêu: Chốt phạm vi MVP gọn, khóa hợp đồng dữ liệu và ki�
   - Cài devDeps: `flutter pub add -d drift_dev build_runner`.
   - Chạy `flutter run -d windows` xác nhận chạy sạch.
 
-[ ] Bước 0.4: Thiết kế cấu trúc thư mục Feature-first
+[x] Bước 0.4: Thiết kế cấu trúc thư mục Feature-first (đặc tả tại `docs/ARCHITECTURE.md`)
   lib/
   ├── core/
   │   ├── constants/        # app constants, enums (Priority, TaskStatus, EntryType)
